@@ -116,6 +116,12 @@ export class SwiggyCartProvider implements GroceryProvider {
         const p = rupeesToPaise(raw.replace(/^[-−]/, ''));
         return { code: `swiggy_${i}`, label: String(li.label ?? 'Charge').slice(0, 60), paise: p === null ? NaN : neg ? -p : p, basis: neg ? ('discount' as const) : ('fee' as const), evidence: 'get_cart.billBreakdown.lineItems' };
       });
+    // Swiggy shows "To Pay" in whole rupees without a rounding line. Record that as an explicit, bounded
+    // rounding adjustment (under ₹1, payable has no paise); any other difference still blocks review.
+    if (subtotal !== null && toPay !== null && toPay % 100 === 0 && adjustments.every((a) => Number.isSafeInteger(a.paise))) {
+      const diff = toPay - (subtotal + adjustments.reduce((s, a) => s + a.paise, 0));
+      if (diff !== 0 && Math.abs(diff) < 100) adjustments.push({ code: 'swiggy_rounding', label: 'Rounding', paise: diff, basis: 'rounding', evidence: 'derived: To Pay is shown in whole rupees' });
+    }
     const bill = checkBill({ lines: items, adjustments, statedSubtotalPaise: subtotal, statedPayablePaise: toPay });
     return {
       id: ids.newId(),
@@ -153,7 +159,7 @@ export class SwiggyCartProvider implements GroceryProvider {
     for (const line of plan.desired.lines) {
       if (!line.productKey || line.packs === null) continue;
       const offers = await searchCatalogDirect(this.deps, 'swiggy', line.category);
-      const o = offerFor(offers, line.productKey);
+      const o = offerFor(offers, line.productKey, line.productName);
       if (!o) continue; // reconciliation reports it missing
       skuToKey.set(o.skuId, line.productKey);
       items.push({ spinId: o.providerRefs.spinId ?? o.skuId, skuId: o.skuId, quantity: line.packs });

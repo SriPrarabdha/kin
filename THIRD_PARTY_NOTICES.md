@@ -4,6 +4,9 @@
 
 | Component | Use | Licence and notes |
 |---|---|---|
+| Fish Audio Drama 3 (`fishaudio/drama-3`), served by vLLM-Omni | Main TTS (web and phone) | Fish Audio Community License v1.0. Research/non-commercial use free; commercial use limited by a revenue threshold; a "Hosted Service" (third parties generating their own speech) needs a separate licence. An assistant's own spoken replies are explicitly excluded from that definition. Weights are not redistributed. |
+| Kyutai `tts-voices`: `unmute-prod-website/developer-1.mp3` | Reference voice cloned by Drama 3 | Kyutai's own recording, offered as CC0 in the repo README. |
+| Groq-hosted `qwen/qwen3.8-27b` and `whisper-large-v3-turbo` | Intent model and phone speech recognition | Cloud APIs under Groq's terms; per-turn audio is sent once and not stored by Kin. |
 | Piper voice `hi_IN-priyamvada-medium` (rhasspy/piper-voices, packaged by sherpa-onnx) | Hindi TTS | Model card: dataset licence **CC BY-NC-SA 4.0** (AI4Bharat IndicNLP corpus, trained by PravalX). **Non-commercial.** Replace or license before any commercial pilot. |
 | Piper voice `en_GB-jenny_dioco-medium` | English TTS | Dataset: dioco-group/jenny-tts-dataset, custom licence ("see URL" on the model card). Review terms before commercial use. |
 | sherpa-onnx / `sherpa-onnx-node` 1.13.8 | Runs the VITS voices in Node | Apache-2.0. The 1.x native build includes espeak-ng for phonemisation; **espeak-ng is GPL-3.0** and its `espeak-ng-data` ships with each voice. Confirm obligations before distributing images outside the team. |

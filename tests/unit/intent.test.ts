@@ -73,3 +73,11 @@ describe('audio and secrets plumbing', () => {
     expect(() => decryptSecret(ring, tampered.toString('base64'), e.keyId)).toThrow();
   });
 });
+
+describe('spoken brand names', () => {
+  it('keeps a bare "Amul" as the brand of the milk line', () => {
+    const r = interpretRules('Ek kilo Aashirvaad atta, aur ek litre Amul doodh chahiye.', { language: 'hi', lines: [], activeQuestion: { kind: 'what_to_buy' } });
+    const add = r.intents.find((i) => i.kind === 'add_items') as { items: Array<{ category: string; brand: string | null }> };
+    expect(add.items.map((x) => [x.category, x.brand])).toEqual([['atta', 'Aashirvaad'], ['milk', 'Amul']]);
+  });
+});

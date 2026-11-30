@@ -35,6 +35,25 @@ const Env = z.object({
   PLIVO_AUTH_ID: z.string().optional(),
   PLIVO_AUTH_TOKEN: z.string().optional(),
   PLIVO_FROM_NUMBER: z.string().optional(),
+  TWILIO_SID: z.string().optional(),
+  TWILIO_TOKEN: z.string().optional(),
+  TWILIO_FROM_NUMBER: z.string().optional(),
+  VONAGE_API_KEY: z.string().optional(),
+  VONAGE_API_SECRET: z.string().optional(),
+  VONAGE_APPLICATION_ID: z.string().optional(),
+  /** The application's RSA private key: base64 of the PEM, or the PEM with literal \n. */
+  VONAGE_PRIVATE_KEY: z.string().optional(),
+  VONAGE_FROM_NUMBER: z.string().optional(),
+  EXOTEL_API_KEY: z.string().optional(),
+  EXOTEL_API_TOKEN: z.string().optional(),
+  EXOTEL_ACCOUNT_SID: z.string().optional(),
+  /** api.exotel.com (Singapore cluster) or api.in.exotel.com (Mumbai cluster), as shown in API settings. */
+  EXOTEL_SUBDOMAIN: z.string().default('api.exotel.com'),
+  /** The ExoPhone Kin calls from. */
+  EXOTEL_CALLER_ID: z.string().optional(),
+  /** The call flow (App Bazaar) whose Voicebot applet streams to wss://<host>/voice/exotel?k=<key>. */
+  EXOTEL_APP_ID: z.string().optional(),
+  TELEPHONY_PROVIDER: z.enum(['auto', 'exotel', 'twilio', 'vonage', 'plivo']).default('auto'),
   CALLS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   RELEASE_B_ENABLED: bool,
   TTS_ENGINE: z.enum(['drama3', 'piper']).default('drama3'),
@@ -48,6 +67,7 @@ const Env = z.object({
 });
 
 export type KinConfig = ReturnType<typeof loadConfig>;
+export type Telephony = 'exotel' | 'twilio' | 'vonage' | 'plivo';
 
 /** Startup refuses inconsistent configuration instead of running half-safe. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -72,6 +92,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     demoControls: e.DEMO_CONTROLS_ENABLED && e.PROVIDER_MODE === 'demo',
     familyRoleplay: e.FAMILY_ROLEPLAY && e.PROVIDER_MODE === 'demo',
     liveCatalog: providers.some((p) => p.endsWith('_catalog')),
-    callsConfigured: !!(e.PLIVO_AUTH_ID && e.PLIVO_AUTH_TOKEN && e.PLIVO_FROM_NUMBER),
+    telephony: ((): Telephony | null => {
+      const ok: Record<Telephony, boolean> = {
+        exotel: !!(e.EXOTEL_API_KEY && e.EXOTEL_API_TOKEN && e.EXOTEL_ACCOUNT_SID && e.EXOTEL_CALLER_ID && e.EXOTEL_APP_ID),
+        twilio: !!(e.TWILIO_SID && e.TWILIO_TOKEN && e.TWILIO_FROM_NUMBER),
+        vonage: !!(e.VONAGE_APPLICATION_ID && e.VONAGE_PRIVATE_KEY && e.VONAGE_FROM_NUMBER),
+        plivo: !!(e.PLIVO_AUTH_ID && e.PLIVO_AUTH_TOKEN && e.PLIVO_FROM_NUMBER),
+      };
+      if (e.TELEPHONY_PROVIDER !== 'auto') return ok[e.TELEPHONY_PROVIDER] ? e.TELEPHONY_PROVIDER : null;
+      return (['exotel', 'twilio', 'vonage', 'plivo'] as const).find((t) => ok[t]) ?? null;
+    })(),
+    get callsConfigured(): boolean {
+      return this.telephony !== null;
+    },
   };
 }

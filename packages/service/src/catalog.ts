@@ -9,7 +9,7 @@ import type { Pack } from '@kin/contracts';
 import { makeCatalog, packKey, type CanonicalProduct, type CatalogIndex } from '@kin/domain';
 import * as s from '@kin/db';
 import { decryptSecret, encryptSecret, type DbOrTx } from '@kin/db';
-import { CATALOG_SERVERS, finishOAuth, McpCatalogClient, parseGenericSearch, parseSwiggySearch, startOAuth, StoredOAuthProvider, type LiveOffer, type OAuthStore } from '@kin/providers';
+import { CATALOG_SERVERS, finishOAuth, McpCatalogClient, parseSwiggySearch, parseZeptoSearch, startOAuth, StoredOAuthProvider, type LiveOffer, type OAuthStore } from '@kin/providers';
 import type { Deps } from './context';
 import { ServiceError } from './errors';
 import { hit } from './ratelimit';
@@ -105,9 +105,30 @@ function client(deps: Deps, providerId: CatalogProviderId) {
   let c = clients.get(providerId);
   if (!c) {
     c = new McpCatalogClient(providerId, oauthProvider(deps, providerId));
+    if (providerId === 'zepto') c.onConnect = (cc) => selectZeptoAddress(deps, cc);
     clients.set(providerId, c);
   }
   return c;
+}
+
+/** Zepto: choose the operator's saved delivery address for this session (read/select only, never the cart). */
+async function selectZeptoAddress(deps: Deps, c: McpCatalogClient) {
+  const out = (await c.call('list_saved_addresses', {})) as unknown;
+  const found: Array<{ id: string; label: string; isDefault?: boolean }> = [];
+  const walk = (n: unknown) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) return n.forEach(walk);
+    const o = n as Record<string, unknown>;
+    const id = o.addressId ?? o.id;
+    if (typeof id === 'string' && (o.addressLine || o.label || o.type || o.name || o.formattedAddress))
+      found.push({ id, label: String(o.label ?? o.name ?? o.type ?? 'saved address').slice(0, 60), isDefault: o.isDefault === true || o.selected === true });
+    Object.values(o).forEach(walk);
+  };
+  walk(out);
+  const chosen = found.find((a) => a.isDefault) ?? found[0];
+  if (!chosen) throw new Error('no saved Zepto address: add one in the Zepto app');
+  await c.call('select_saved_address', { addressId: chosen.id });
+  await deps.db.update(s.catalogAccounts).set({ addressId: chosen.id, addressLabel: chosen.label, updatedAt: new Date() }).where(eq(s.catalogAccounts.providerId, 'zepto'));
 }
 
 /** First connection: discover tools, pick the default delivery address (Swiggy) for searches. */
@@ -163,7 +184,7 @@ export async function searchCatalogDirect(deps: Deps, providerId: CatalogProvide
     const tool = c.tools.find((t) => t.name === toolName) ?? { name: toolName };
     const out = await c.call(toolName, searchArgs(providerId, tool, query, row?.addressId ?? null));
     const now = new Date().toISOString();
-    const offers = (providerId === 'swiggy' ? parseSwiggySearch(out, query, now) : parseGenericSearch(providerId, out, query, now)).slice(0, 40);
+    const offers = (providerId === 'swiggy' ? parseSwiggySearch(out, query, now) : parseZeptoSearch(out, query, now)).slice(0, 40);
     await deps.db
       .insert(s.catalogCache)
       .values({ providerId, query, location, offers, fetchedAt: new Date() })
@@ -235,12 +256,32 @@ export async function liveCatalogFor(deps: Deps, categories: string[]): Promise<
   return { index: makeCatalog(products), offersByProvider };
 }
 
-/** Offer for one canonical product at one store (exact brand + pack match). */
-export function offerFor(offers: LiveOffer[], productKey: string): LiveOffer | null {
+const NAME_NOISE = new Set(['the', 'and', 'of', 'with', 'pack', 'packet', 'pouch', 'tetra', 'kg', 'g', 'gm', 'ml', 'l', 'ltr', 'litre', 'x', 'pc', 'pcs', 'n']);
+const nameTokens = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t && !NAME_NOISE.has(t) && !/^\d+$/.test(t)));
+/** Word overlap (Jaccard) between two product names, ignoring pack words and numbers. */
+export function nameSimilarity(a: string, b: string): number {
+  const x = nameTokens(a), y = nameTokens(b);
+  if (!x.size || !y.size) return 0;
+  let both = 0;
+  for (const t of x) if (y.has(t)) both++;
+  return both / (x.size + y.size - both);
+}
+
+/**
+ * Offer for one canonical product at one store (exact brand + pack match). Several products can share a
+ * brand and pack (Amul Taaza and Amul Slim n Trim are both 1 L Amul milk): the one whose name is closest to
+ * the product the parent was told about wins, so the store quotes, and the family approves, that product.
+ */
+export function offerFor(offers: LiveOffer[], productKey: string, preferName?: string | null): LiveOffer | null {
   const [category, brand, pk] = productKey.split('|');
-  return (
-    offers.find((o) => o.category === category && o.pack && packKey(o.pack) === pk && normBrand(o.brand, o.name) === brand && o.stock !== 'unavailable' && o.unitPrice) ?? null
-  );
+  const hits = offers.filter((o) => o.category === category && o.pack && packKey(o.pack) === pk && normBrand(o.brand, o.name) === brand && o.stock !== 'unavailable' && o.unitPrice);
+  if (hits.length < 2 || !preferName) return hits[0] ?? null;
+  let best = hits[0]!, score = nameSimilarity(best.name, preferName);
+  for (const o of hits.slice(1)) {
+    const s = nameSimilarity(o.name, preferName);
+    if (s > score) (best = o), (score = s);
+  }
+  return best;
 }
 
 /** The engine's substitution search looks products up by productId: give it canonical keys. */

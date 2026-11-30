@@ -22,7 +22,8 @@ COPY packages/providers/package.json packages/providers/
 COPY packages/voice/package.json packages/voice/
 COPY packages/db/package.json packages/db/
 COPY packages/service/package.json packages/service/
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=kin-pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --network-concurrency 8 --fetch-timeout 120000 --fetch-retries 6
 
 # ---- build: worker bundle and Next.js standalone ------------------------------
 FROM deps AS build
@@ -36,12 +37,6 @@ RUN pnpm --filter @kin/worker build \
  && pnpm deploy --legacy --filter=@kin/worker --prod /out/worker \
  && pnpm deploy --legacy --filter=@kin/voice-gateway --prod /out/voice
 
-# ---- open-source Piper voices (sherpa-onnx packaging) -------------------------
-FROM ${NODE_IMAGE} AS voices
-RUN apt-get update && apt-get install -y --no-install-recommends curl bzip2 ca-certificates && rm -rf /var/lib/apt/lists/*
-COPY infra/download-voices.sh /tmp/download-voices.sh
-RUN VOICES_DIR=/voices bash /tmp/download-voices.sh
-
 # ---- web: Next.js standalone server, non-root ---------------------------------
 FROM ${NODE_IMAGE} AS web
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 VOICES_DIR=/app/voices
@@ -49,7 +44,6 @@ WORKDIR /app
 COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
-COPY --from=voices --chown=node:node /voices ./voices
 USER node
 EXPOSE 3000
 WORKDIR /app/apps/web

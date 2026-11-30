@@ -14,3 +14,5 @@ export * from './visitors';
 export * from './calls';
 export * from './catalog';
 export * from './release-b';
+export * from './vonage';
+export * from './exotel';

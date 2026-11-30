@@ -40,7 +40,7 @@ export function candidatesFor(line: Pick<RequestLine, 'category' | 'brand' | 'va
   return catalog.products.filter(
     (p) =>
       p.category === line.category &&
-      (line.brand === null || norm(p.brand) === norm(line.brand)) &&
+      (line.brand === null || sameBrand(p.brand, line.brand)) &&
       (line.variant === null || p.variant === line.variant) &&
       (line.pack === null || samePack(p.pack, line.pack)),
   );
@@ -57,4 +57,13 @@ export function distinct<T>(xs: T[], key: (x: T) => string): T[] {
     }
   }
   return out;
+}
+
+/** "Tata Salt" (said) and "Tata" (store data) are the same brand; "Amul" and "Amul Taaza" too. */
+export function sameBrand(a: string, b: string): boolean {
+  // Speech-to-text spells brands loosely ("Aamul", "Ashirvad"): fold doubled letters before comparing.
+  const x = norm(a).replace(/[^a-z0-9\u0900-\u097f]/g, '').replace(/(.)\1+/g, '$1');
+  const y = norm(b).replace(/[^a-z0-9\u0900-\u097f]/g, '').replace(/(.)\1+/g, '$1');
+  if (!x || !y) return false;
+  return x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)));
 }

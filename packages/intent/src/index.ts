@@ -31,6 +31,8 @@ Rules:
   or on the named item.
 - Budgets: "chaar sau ke andar" = set_budget paise 40000. Deadlines: "shaam chhe baje tak" = hour 18.
 - Use answer_yes / answer_no / answer_value / choose_option only to answer the active question.
+- For a store choice, choose_option.option is the store name ("Swiggy", "Zepto"), "1"/"2" for first/second,
+  or "cheapest" when the speaker asks for the cheaper one ("sasta wala", "jo sasta ho").
   A plain "haan" is answer_yes, never confirm_order. confirm_order explicit=true only for a specific order
   phrase such as "haan, order kar do" or "yes, place order".
 - "Rahul se poochho" / "family se poochho" = request_family_approval. "kam karo" = reduce_basket.

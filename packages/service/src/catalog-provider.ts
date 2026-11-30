@@ -67,7 +67,7 @@ export class CatalogDemoProvider implements GroceryProvider {
     for (const line of desired.lines) {
       if (!line.productKey || line.packs === null) continue;
       if (!cache.has(line.category)) cache.set(line.category, await this.offers(line.category));
-      const o = offerFor(cache.get(line.category)!, line.productKey);
+      const o = offerFor(cache.get(line.category)!, line.productKey, line.productName);
       if (!o) continue; // not sold here right now: reconciliation records it as missing
       const packs = o.maxPerOrder ? Math.min(o.maxPerOrder, line.packs) : line.packs;
       const unit = o.unitPrice?.paise ?? null;

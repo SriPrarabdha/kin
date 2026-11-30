@@ -1,5 +1,5 @@
 /**
- * One phone call: Plivo bidirectional stream ⇄ Kin. Uses the same service commands as the browser, with
+ * One phone call: an Exotel, Twilio, Vonage or Plivo media stream ⇄ Kin. Uses the same service commands as the browser, with
  * the call as the "session" so a final confirmation challenge is bound to this call.
  */
 import { randomUUID } from 'node:crypto';
@@ -14,9 +14,19 @@ const POLL = new Set(['checking_stores', 'processing', 'outcome_unknown']);
 const LISTEN = new Set(['ready', 'needs_detail', 'needs_decision', 'ready_to_confirm', 'saved']);
 // Whisper hallucinations on silence or line noise.
 const NOISE = /^(\.|,|thank you\.?|thanks for watching\.?|धन्यवाद।?|शुक्रिया।?|सब्सक्राइब करें।?|you|bye\.?|हम्म|hmm+|uh+|um+)$/i;
-const STT_PROMPT = 'Kin, atta, doodh, chai patti, Tata Tea, Amul, Aashirvaad, packet, kilo, litre, gram, rupaye, haan, nahi, order kar do, Rahul se poochho';
+// Whisper treats the prompt as preceding speech: natural sentences work far better than a word list
+// (a list containing "chai patti" made it hear "chahiye" as "chai, yeh").
+const STT_PROMPT = 'Namaste, aapko kya chahiye? Mujhe ek kilo Aashirvaad atta chahiye, aur ek litre Amul doodh, aur Tata Tea ki chai patti. Budget kitna hai? Paanch sau rupaye. Do sau rupaye tak. Koi limit nahi. Haan. Nahi. Bas itna hi. Sasta wala. Order kar do. Rahul se poochho.';
+
+/** 16-bit little-endian PCM bytes → samples. */
+function pcm16le(buf: Buffer): Int16Array {
+  const pcm = new Int16Array(buf.length >> 1);
+  for (let i = 0; i < pcm.length; i++) pcm[i] = buf.readInt16LE(i * 2);
+  return pcm;
+}
 
 export type CallRow = { id: string; userId: string; requestId: string | null; householdId: string };
+export type Telephony = 'exotel' | 'plivo' | 'twilio' | 'vonage';
 
 export class CallSession {
   private phase: Phase = 'starting';
@@ -33,6 +43,8 @@ export class CallSession {
   private misheard = 0;
   private bargeFrames = 0;
   private closed = false;
+  /** When the audio already handed to the provider should finish playing (for pacing). */
+  private playoutUntil = 0;
   readonly startedAt = Date.now();
   turns = 0;
 
@@ -43,26 +55,38 @@ export class CallSession {
     private tts: Drama3Tts,
     private log: Deps['log'],
     private hangup: () => Promise<void>,
+    private wire: Telephony = 'plivo',
   ) {
     this.actor = { userId: call.userId, sessionId: `call:${call.id}` };
   }
 
-  /* --------------------------------------------------------------- Plivo events */
+  /* ------------------------------------------------------------ Provider events */
 
   async onMessage(raw: string) {
-    let m: { event?: string; start?: { streamId?: string; callId?: string }; streamId?: string; media?: { payload?: string; track?: string }; name?: string; dtmf?: { digit?: string } };
+    let m: { event?: string; start?: { streamId?: string; streamSid?: string; stream_sid?: string; callId?: string }; streamId?: string; streamSid?: string; media?: { payload?: string; track?: string }; name?: string; mark?: { name?: string }; dtmf?: { digit?: string }; digit?: string; payload?: { name?: string } };
     try {
-      m = JSON.parse(raw);
+      m = typeof raw === 'string' ? JSON.parse(raw) : raw;
     } catch {
       return;
     }
+    // Twilio Media Streams use "mark" acknowledgements and streamSid; map them onto the same handlers.
+    if (m.event === 'mark') m = { event: 'playedStream', name: m.mark?.name };
+    if (m.event === 'start' && m.start?.streamSid) m.start.streamId = m.start.streamSid;
+    if (m.event === 'start' && m.start?.stream_sid) m.start.streamId = m.start.stream_sid; // Exotel
+    // Vonage: audio arrives as binary frames (onBinary); control messages are "websocket:*" events.
+    if (m.event === 'websocket:connected') m = { event: 'start', start: { streamId: 'vonage' } };
+    else if (m.event === 'websocket:notify') m = { event: 'playedStream', name: m.payload?.name };
+    else if (m.event === 'websocket:dtmf') m = { event: 'dtmf', dtmf: { digit: m.digit } };
     switch (m.event) {
       case 'start':
         this.streamId = m.start?.streamId ?? m.streamId ?? '';
         await this.begin();
         break;
       case 'media':
-        if (m.media?.payload && (m.media.track ?? 'inbound') === 'inbound') this.onAudio(Buffer.from(m.media.payload, 'base64'));
+        if (m.media?.payload && (m.media.track ?? 'inbound') === 'inbound') {
+          const bytes = Buffer.from(m.media.payload, 'base64');
+          this.onAudio(this.wire === 'exotel' ? pcm16le(bytes) : mulawToPcm16(bytes));
+        }
         break;
       case 'playedStream':
         if (m.name) this.checkpoints.get(m.name)?.();
@@ -76,8 +100,60 @@ export class CallSession {
     }
   }
 
+  /** Vonage: 16-bit little-endian linear PCM at 8 kHz, as binary WebSocket frames. */
+  onBinary(buf: Buffer) {
+    if (this.wire !== 'vonage' || buf.length < 2) return;
+    this.onAudio(pcm16le(buf));
+  }
+
   private send(obj: unknown) {
     if (this.ws.readyState === 1) this.ws.send(JSON.stringify(obj));
+  }
+
+  /** Provider-specific framing for outgoing 8 kHz audio, playback markers and interruption. */
+  private sendAudio(samples: Float32Array) {
+    if (this.wire === 'exotel') {
+      // Exotel: base64 16-bit PCM in chunks that are multiples of 320 bytes and at least 3.2 kB (100 ms).
+      const n = Math.max(1600, Math.ceil(samples.length / 160) * 160);
+      const buf = Buffer.alloc(n * 2);
+      for (let i = 0; i < samples.length; i++) buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(samples[i]!))), i * 2);
+      this.send({ event: 'media', stream_sid: this.streamId, media: { payload: buf.toString('base64') } });
+    } else if (this.wire === 'vonage') {
+      // Vonage expects 20 ms frames (160 samples = 320 bytes); a short last frame is padded with silence.
+      for (let off = 0; off < samples.length; off += 160) {
+        const frame = Buffer.alloc(320);
+        const end = Math.min(off + 160, samples.length);
+        for (let i = off; i < end; i++) frame.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(samples[i]!))), (i - off) * 2);
+        if (this.ws.readyState === 1) this.ws.send(frame, { binary: true });
+      }
+    } else {
+      const payload = Buffer.from(pcm16ToMulaw(samples)).toString('base64');
+      if (this.wire === 'twilio') this.send({ event: 'media', streamSid: this.streamId, media: { payload } });
+      else this.send({ event: 'playAudio', media: { contentType: 'audio/x-mulaw', sampleRate: 8000, payload } });
+    }
+    this.playoutUntil = Math.max(this.playoutUntil, Date.now()) + (samples.length / 8000) * 1000;
+  }
+  private sendMark(name: string) {
+    if (this.wire === 'exotel') this.send({ event: 'mark', stream_sid: this.streamId, mark: { name } });
+    else if (this.wire === 'twilio') this.send({ event: 'mark', streamSid: this.streamId, mark: { name } });
+    else if (this.wire === 'vonage') this.send({ action: 'notify', payload: { name } });
+    else this.send({ event: 'checkpoint', streamId: this.streamId, name });
+  }
+  private clearAudio() {
+    if (this.wire === 'exotel') this.send({ event: 'clear', stream_sid: this.streamId });
+    else if (this.wire === 'twilio') this.send({ event: 'clear', streamSid: this.streamId });
+    else if (this.wire === 'vonage') this.send({ action: 'clear' });
+    else this.send({ event: 'clearAudio', streamId: this.streamId });
+    this.playoutUntil = 0;
+  }
+
+  /** Stay at most ~20 s ahead of playback (Vonage buffers ~60 s; the others are unbounded but need no more). */
+  private async pace(signal: AbortSignal) {
+    const ahead = this.playoutUntil - Date.now();
+    if (ahead > 20_000) await new Promise<void>((r) => {
+      const t = setTimeout(r, ahead - 15_000);
+      signal.addEventListener('abort', () => (clearTimeout(t), r()), { once: true });
+    });
   }
 
   /* ------------------------------------------------------------------ Lifecycle */
@@ -115,7 +191,7 @@ export class CallSession {
 
   /* -------------------------------------------------------------------- Speaking */
 
-  /** Synthesize with Drama 3 and stream 8 kHz µ-law to Plivo; resolves when the caller has heard it. */
+  /** Synthesize with Drama 3 and stream 8 kHz audio to the caller; resolves when the caller has heard it. */
   private async say(text: string): Promise<'done' | 'interrupted'> {
     if (this.closed || !text.trim()) return 'done';
     this.phase = 'speaking';
@@ -126,10 +202,7 @@ export class CallSession {
     let pending: number[] = [];
     const flush = (final = false) => {
       const frame = 1600; // 200 ms per message
-      while (pending.length >= frame || (final && pending.length)) {
-        const chunk = Float32Array.from(pending.splice(0, frame));
-        this.send({ event: 'playAudio', media: { contentType: 'audio/x-mulaw', sampleRate: 8000, payload: Buffer.from(pcm16ToMulaw(chunk)).toString('base64') } });
-      }
+      while (pending.length >= frame || (final && pending.length)) this.sendAudio(Float32Array.from(pending.splice(0, frame)));
     };
     try {
       for await (const { pcm, sampleRate } of this.tts.stream(text, ac.signal)) {
@@ -137,6 +210,7 @@ export class CallSession {
         const r = sampleRate === 44100 ? rs : new Resampler(sampleRate, 8000);
         pending = pending.concat(Array.from(r.process(pcm)));
         flush();
+        await this.pace(ac.signal);
       }
       flush(true);
     } catch (e) {
@@ -158,7 +232,7 @@ export class CallSession {
         resolve('interrupted');
       });
     });
-    this.send({ event: 'checkpoint', streamId: this.streamId, name });
+    this.sendMark(name);
     return heard;
   }
 
@@ -166,7 +240,7 @@ export class CallSession {
   private bargeIn() {
     if (this.phase !== 'speaking') return;
     this.ttsAbort?.abort();
-    this.send({ event: 'clearAudio', streamId: this.streamId });
+    this.clearAudio();
     this.phase = 'listening';
     this.epoch++;
     this.log.info({ callId: this.call.id }, 'barge-in');
@@ -205,9 +279,8 @@ export class CallSession {
     await this.finish('silence');
   }
 
-  private onAudio(bytes: Buffer) {
+  private onAudio(pcm: Int16Array) {
     if (this.closed) return;
-    const pcm = mulawToPcm16(bytes);
     const events = this.vad.push(pcm);
     if (this.phase === 'speaking') {
       // Barge-in needs a sustained voice, not a cough.
@@ -282,6 +355,16 @@ export class CallSession {
 
   /** Speak what is new, then follow the request: poll while stores work, present the review, or listen. */
   private async afterReply(): Promise<void> {
+    try {
+      await this.followRequest();
+    } catch (e) {
+      this.log.error({ callId: this.call.id, err: String(e) }, 'call step failed');
+      await this.say(this.view.language === 'hi' ? 'माफ़ कीजिए, कुछ गड़बड़ हुई। आपकी सूची सुरक्षित है।' : 'Sorry, something went wrong. Your list is safe.');
+      this.listen();
+    }
+  }
+
+  private async followRequest(): Promise<void> {
     for (let guard = 0; guard < 120 && !this.closed; guard++) {
       const spoken = await this.speakNew(this.view);
       if (spoken === 'interrupted') return; // the barge-in path is already listening

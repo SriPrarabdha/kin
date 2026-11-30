@@ -17,6 +17,15 @@ simulated against two fictional stores. **No real order, payment or retailer acc
 | Demo controls | `/demo/scenarios`: 12 fault scenarios (only mounted in demo mode) |
 | Product page | `/`: public page built with the design kit (static `apps/web/public/index.html`) |
 
+## Public demo (current deployment)
+
+The whole stack runs on this server with Docker Compose and is published through a Cloudflare quick
+tunnel: Clerk sign-in, a private demo household per visitor, a phone call from Kin to the visitor's
+verified Indian number (Exotel, Vonage, Twilio or Plivo + self-hosted Fish Audio Drama 3 in Kyutai's "developer" voice + Groq Whisper
++ Groq `qwen/qwen3.8-27b`), demo stores priced from the operator's live Swiggy Instamart and Zepto
+catalogues, rate limits at the proxy and in the app, and the Release B real-cart review for the operator.
+See **[docs/deployment.md](docs/deployment.md)**.
+
 ## Voice: open-source speech
 
 * **Speech out (TTS):** open-source [Piper](https://github.com/rhasspy/piper) VITS voices run

@@ -46,3 +46,14 @@ describe('live catalogue parsing', () => {
     expect(canonicalCategory('basmati rice')).toBe('basmati rice');
   });
 });
+
+describe('live offer selection', () => {
+  it('picks the product the parent was told about when brand and pack collide', async () => {
+    const { offerFor } = await import('@kin/service');
+    const mk = (name: string, skuId: string) => ({ providerId: 'swiggy_catalog', productId: skuId, skuId, name, brand: 'Amul', category: 'milk', pack: { amount: 1000, unit: 'ml' as const }, stock: 'in_stock' as const, unitPrice: { paise: 8500 }, maxPerOrder: null, providerRefs: {} });
+    const offers = [mk('Amul Slim n Trim UHT Skimmed Milk', 'a'), mk('Amul Taaza Homogenised Toned Milk (Tetra Pack)', 'b')] as never[];
+    expect(offerFor(offers, 'milk|amul|1000ml', 'Amul Taaza Homogenised Toned Milk (Tetra Pack)')?.skuId).toBe('b');
+    expect(offerFor(offers, 'milk|amul|1000ml', 'Amul Taaza Toned Fresh Milk')?.skuId).toBe('b');
+    expect(offerFor(offers, 'milk|amul|1000ml')?.skuId).toBe('a');
+  });
+});

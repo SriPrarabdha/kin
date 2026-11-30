@@ -1,6 +1,6 @@
 # Kin public demo stack, all on this server:
 #   proxy (nginx, rate limits) ← cloudflared quick tunnel (public HTTPS) and 127.0.0.1:80 (operator, OAuth callback)
-#   web (Next.js + Clerk) · worker (pg-boss, live catalogue MCP sessions) · voice (Plivo media gateway)
+#   web (Next.js + Clerk) · worker (pg-boss, live catalogue MCP sessions) · voice (Exotel / Twilio / Vonage / Plivo media gateway)
 #   tts (Fish Audio Drama 3 on the GPU via vLLM-Omni) · db (PostgreSQL 17)
 # Usage: docker compose up -d --build   ·   docker compose logs -f   ·   docker compose run --rm tunnel-url
 name: kin
@@ -14,7 +14,8 @@ x-app-env: &app-env
   PROVIDER_MODE: ${PROVIDER_MODE:-demo}
   ENABLED_PROVIDERS: ${COMPOSE_ENABLED_PROVIDERS:-swiggy_catalog,zepto_catalog}
   LIVE_CHECKOUT_ENABLED: "false"
-  LIVE_CART_WRITES_ENABLED: ${LIVE_CART_WRITES_ENABLED:-false}
+  LIVE_CART_WRITES_ENABLED: ${COMPOSE_LIVE_CART_WRITES_ENABLED:-true}
+  RELEASE_B_ENABLED: ${COMPOSE_RELEASE_B_ENABLED:-true}
   INTENT_MODE: ${INTENT_MODE:-auto}
   GROQ_API_KEY: ${GROQ_API_KEY:-}
   INTENT_MODEL: ${INTENT_MODEL:-qwen/qwen3.8-27b}
@@ -32,6 +33,19 @@ x-app-env: &app-env
   PLIVO_AUTH_ID: ${PLIVO_AUTH_ID:-}
   PLIVO_AUTH_TOKEN: ${PLIVO_AUTH_TOKEN:-}
   PLIVO_FROM_NUMBER: ${PLIVO_FROM_NUMBER:-}
+  TWILIO_SID: ${TWILIO_SID:-}
+  TWILIO_TOKEN: ${TWILIO_TOKEN:-}
+  TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+  EXOTEL_API_KEY: ${EXOTEL_API_KEY:-}
+  EXOTEL_API_TOKEN: ${EXOTEL_API_TOKEN:-}
+  EXOTEL_ACCOUNT_SID: ${EXOTEL_ACCOUNT_SID:-}
+  EXOTEL_SUBDOMAIN: ${EXOTEL_SUBDOMAIN:-api.exotel.com}
+  EXOTEL_CALLER_ID: ${EXOTEL_CALLER_ID:-}
+  EXOTEL_APP_ID: ${EXOTEL_APP_ID:-}
+  VONAGE_APPLICATION_ID: ${VONAGE_APPLICATION_ID:-}
+  VONAGE_PRIVATE_KEY: ${VONAGE_PRIVATE_KEY:-}
+  VONAGE_FROM_NUMBER: ${VONAGE_FROM_NUMBER:-}
+  TELEPHONY_PROVIDER: ${TELEPHONY_PROVIDER:-auto}
   CALLS_ENABLED: ${CALLS_ENABLED:-true}
   CLOUDFLARED_METRICS_URL: http://cloudflared:2000
   CATALOG_SERVICE_URL: http://worker:8090
@@ -54,7 +68,7 @@ services:
     volumes:
       - kin-db:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:${COMPOSE_DB_PORT:-55433}:5432"
+      - "127.0.0.1:${COMPOSE_DB_PORT:-55444}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kin -d kin"]
       interval: 2s
@@ -63,7 +77,7 @@ services:
     restart: unless-stopped
 
   migrate:
-    build: { context: ., dockerfile: infra/Dockerfile, target: tools }
+    build: { context: ., dockerfile: infra/Dockerfile, target: tools, network: host }
     image: kin-tools:local
     command: ["node", "dist/migrate.js"]
     environment: *app-env
@@ -81,7 +95,7 @@ services:
     restart: "no"
 
   tts:
-    build: { context: infra/tts }
+    build: { context: infra/tts, network: host }
     image: kin-tts:local
     working_dir: ${TTS_HOME:?set TTS_HOME (vLLM-Omni + Drama 3 directory) in .env}
     command:
@@ -105,6 +119,8 @@ services:
       - ${CUDA_TOOLKIT_DIR:-/usr/local/cuda-13.4}:/usr/local/cuda:ro
       - kin-tts-cache:/home/kin
     ipc: host
+    ports:
+      - "127.0.0.1:18091:8091" # local only: diagnostics and the call simulator
     deploy:
       resources:
         reservations:
@@ -125,6 +141,7 @@ services:
       context: .
       dockerfile: infra/Dockerfile
       target: web
+      network: host
       args:
         NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
     image: kin-web:local
@@ -134,6 +151,8 @@ services:
       PORT: "3000"
     volumes:
       - ./voices/ref:/voices-ref:ro
+      # Piper voices (offline fallback TTS); fetch with: pnpm voices:download
+      - ./voices:/app/voices:ro
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -144,7 +163,7 @@ services:
     restart: unless-stopped
 
   worker:
-    build: { context: ., dockerfile: infra/Dockerfile, target: worker }
+    build: { context: ., dockerfile: infra/Dockerfile, target: worker, network: host }
     image: kin-worker:local
     environment: *app-env
     depends_on:
@@ -153,7 +172,7 @@ services:
     stop_grace_period: 20s
 
   voice:
-    build: { context: ., dockerfile: infra/Dockerfile, target: voice }
+    build: { context: ., dockerfile: infra/Dockerfile, target: voice, network: host }
     image: kin-voice:local
     environment:
       <<: *app-env

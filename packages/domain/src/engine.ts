@@ -3,7 +3,7 @@
  * (new request, reply parts, effects). No I/O. Business rules live here, not in the language model.
  */
 import type { Interpretation, Intent, Language, MessagePart, Offer, Pack, Quote, RequestLine, RequestState, VisibleAction } from '@kin/contracts';
-import { samePack, type CatalogIndex, type Preferences } from './catalog';
+import { sameBrand, samePack, type CatalogIndex, type Preferences } from './catalog';
 import { isLineResolved, resolveLine, type Alt, type LineQuestion } from './matching';
 import { rankQuotes, type RankExclusion, type ProviderQuoteResult } from './quote';
 import { assertTransition, LOCKED_FOR_EDIT } from './state';
@@ -325,7 +325,7 @@ export function applyInterpretation(req0: RequestModel, interp: Interpretation, 
           const existing = req.lines.find(
             (l) =>
               l.category === item.category &&
-              (item.brand === null || l.brand === null || l.brand === item.brand) &&
+              (item.brand === null || l.brand === null || sameBrand(l.brand, item.brand)) &&
               (item.variant === null || l.variant === null || l.variant === item.variant),
           );
           if (existing && !item.pack && !item.packs && !item.brand && !item.variant) {
@@ -866,6 +866,9 @@ function matchProvider(option: string, req: RequestModel, ctx: EngineCtx): strin
   }
   const idx = ordinal(o);
   if (idx !== null && req.comparison?.[idx]) return req.comparison[idx]!.providerId;
+  if (/^(cheapest|cheaper|cheap|sasta|sasti|saste|sabse sasta|सस्ता|सस्ती|सस्ते)$/.test(o) && req.comparison?.length) {
+    return [...req.comparison].sort((a, b) => a.payablePaise - b.payablePaise)[0]!.providerId;
+  }
   return null;
 }
 
@@ -1032,7 +1035,8 @@ export function reviewParts(quote: Quote, req: RequestModel, ctx: EngineCtx, del
   for (let i = 0; i < views.length; i += 2) {
     parts.push({ key: 'review_items', params: { first: i === 0, store: storeView(ctx, quote.providerId), lines: views.slice(i, i + 2) } });
   }
-  const fees = quote.adjustments.map((a) => ({ label: a.label, labelHi: a.code === 'delivery_handling' ? 'डिलीवरी और हैंडलिंग' : a.label, paise: a.paise }));
+  const HI: Record<string, string> = { delivery_handling: 'डिलीवरी और हैंडलिंग', swiggy_rounding: 'राउंडिंग' };
+  const fees = quote.adjustments.map((a) => ({ label: a.label, labelHi: HI[a.code] ?? a.label, paise: a.paise }));
   parts.push({ key: 'review_totals', params: { subtotalPaise: quote.subtotalPaise, fees, payablePaise: quote.payablePaise } });
   parts.push({ key: 'review_delivery', params: { address: delivery.address, addressHi: delivery.addressHi, etaAt: quote.eta?.latestAt ?? null } });
   parts.push({ key: 'confirm_question', params: { demo: ctx.demo } });

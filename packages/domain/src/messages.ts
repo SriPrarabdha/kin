@@ -33,7 +33,10 @@ class R {
     return this.lang === 'hi';
   }
   money(p: number) {
-    return this.mode === 'display' ? formatINR(p) : spokenMoney(p, this.lang);
+    if (this.mode === 'display') return formatINR(p);
+    // Signed adjustments (discounts, rounding) are spoken with their sign.
+    if (p < 0) return `${this.hi ? 'माइनस' : 'minus'} ${spokenMoney(-p, this.lang)}`;
+    return spokenMoney(p, this.lang);
   }
   num(n: number) {
     return this.mode === 'speech' && this.hi && Number.isInteger(n) ? hindiNumber(n) : String(n);

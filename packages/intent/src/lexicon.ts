@@ -85,7 +85,8 @@ add(['tata namak', 'tata salt', 'टाटा नमक', 'टाटा सा�
 add(['tata sampann', 'sampann', 'टाटा संपन्न', 'संपन्न'], { t: 'brand', brand: 'Tata Sampann', category: 'dal' });
 add(['fortune', 'फॉर्च्यून', 'फार्च्यून'], { t: 'brand', brand: 'Fortune', category: 'oil' });
 add(['tata', 'टाटा'], { t: 'brand', brand: 'Tata', category: null });
-add(['amul', 'अमूल'], { t: 'filler' });
+// A bare "Amul" is a brand (live catalogues match it to Amul Taaza, Amul Gold, …); speech-to-text often spells it "Aamul".
+add(['amul', 'aamul', 'अमूल'], { t: 'brand', brand: 'Amul', category: null });
 
 /* Variants */
 add(['toned', 'tond', 'toned milk', 'टोन्ड', 'टोंड'], { t: 'variant', variant: 'toned', category: 'milk' });

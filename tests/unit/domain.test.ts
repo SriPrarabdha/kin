@@ -275,3 +275,17 @@ describe('discrepancies and consent (A07, A09, A10, A12)', () => {
     expect(res.reply[0]).toMatchObject({ key: 'quote_changed', params: { oldPaise: 28700, newPaise: 29500 } });
   });
 });
+
+describe('speech-tolerant matching', () => {
+  it('folds doubled letters in brand names from speech-to-text', async () => {
+    const { sameBrand } = await import('@kin/domain');
+    expect(sameBrand('Amul', 'Aamul')).toBe(true);
+    expect(sameBrand('Aashirvaad', 'Ashirvad')).toBe(true);
+    expect(sameBrand('Amul', 'Country')).toBe(false);
+  });
+  it('"sasta wala" answers a store choice with the cheapest store', async () => {
+    const { interpretRules } = await import('@kin/intent');
+    const r = interpretRules('sasta wala le lo', { language: 'hi', lines: [], activeQuestion: { kind: 'choose_provider' } });
+    expect(r.intents).toContainEqual(expect.objectContaining({ kind: 'choose_option', option: 'cheapest' }));
+  });
+});

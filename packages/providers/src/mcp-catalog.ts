@@ -11,7 +11,7 @@ export const CATALOG_SERVERS: Record<string, { url: string; name: string; nameHi
   zepto: { url: 'https://mcp.zepto.co.in/mcp', name: 'Zepto', nameHi: 'ज़ेप्टो', short: 'Zepto' },
 };
 export const OAUTH_CALLBACK = 'http://localhost/callback';
-const READ_TOOLS = /^(search|get_addresses|list_addresses|get_address|search_products|product_search|get_user_addresses|get_saved_addresses|your_go_to_items)/i;
+const READ_TOOLS = /^(search|get_addresses|list_addresses|get_address|search_products|product_search|get_user_addresses|get_saved_addresses|your_go_to_items|list_saved_addresses|select_saved_address|get_location_serviceability|get_product_details)$/i;
 /** Never callable from Kin in releases A and B, whatever the server advertises. */
 const NEVER = /(checkout|confirm_order|place_order|payment|clear_cart|delete|remove_address|cancel)/i;
 /** Release B cart tools: only with an explicit cart grant (operator, LIVE_CART_WRITES_ENABLED). */
@@ -88,6 +88,9 @@ export class McpCatalogClient {
   private connecting: Promise<Client> | null = null;
   tools: Array<{ name: string; inputSchema?: unknown }> = [];
 
+  /** Runs once per new session (Zepto keeps the selected delivery address per session). */
+  onConnect: ((c: McpCatalogClient) => Promise<void>) | null = null;
+
   constructor(
     readonly providerId: string,
     private authProvider: OAuthClientProvider,
@@ -102,6 +105,7 @@ export class McpCatalogClient {
         const { tools } = await c.listTools();
         this.tools = tools.map((t) => ({ name: t.name, inputSchema: t.inputSchema }));
         this.client = c;
+        if (this.onConnect) await this.onConnect(this);
         return c;
       })().finally(() => {
         this.connecting = null;
@@ -168,19 +172,55 @@ const money = (v: unknown): number | null => {
 export function parsePack(text: string | null | undefined): { pack: Pack; multiplier: number } | null {
   if (!text) return null;
   const t = text.toLowerCase().replace(/\s+/g, ' ');
-  const mult = /(\d+)\s*[x×]\s*/.exec(t);
-  const m = /(\d+(?:\.\d+)?)\s*(kg|kilo|g|gm|gram|grams|l|ltr|litre|liter|ml|pc|pcs|piece|pieces|unit|units)\b/.exec(t);
+  const mult = /(\d+)\s*[x×]\s*\d/.exec(t) ?? /[x×]\s*(\d+)\s*$/.exec(t) ?? /pack of\s*(\d+)/.exec(t);
+  // Weight or volume wins over a piece count ("1 pc (1 kg)" is one 1 kg pack).
+  const m = /(\d+(?:\.\d+)?)\s*(kg|kilo|kgs|g|gm|gms|gram|grams|l|ltr|litre|liter|litres|ml)\b/.exec(t) ?? /(\d+(?:\.\d+)?)\s*(pc|pcs|piece|pieces|unit|units)\b/.exec(t);
   if (!m) return null;
   const n = Number(m[1]);
   const u = m[2]!;
   let pack: Pack;
-  if (['kg', 'kilo'].includes(u)) pack = { amount: Math.round(n * 1000), unit: 'g' };
-  else if (['g', 'gm', 'gram', 'grams'].includes(u)) pack = { amount: Math.round(n), unit: 'g' };
-  else if (['l', 'ltr', 'litre', 'liter'].includes(u)) pack = { amount: Math.round(n * 1000), unit: 'ml' };
+  if (['kg', 'kgs', 'kilo'].includes(u)) pack = { amount: Math.round(n * 1000), unit: 'g' };
+  else if (['g', 'gm', 'gms', 'gram', 'grams'].includes(u)) pack = { amount: Math.round(n), unit: 'g' };
+  else if (['l', 'ltr', 'litre', 'liter', 'litres'].includes(u)) pack = { amount: Math.round(n * 1000), unit: 'ml' };
   else if (u === 'ml') pack = { amount: Math.round(n), unit: 'ml' };
   else pack = { amount: Math.round(n), unit: 'each' };
   if (!(pack.amount > 0)) return null;
   return { pack, multiplier: mult ? Number(mult[1]) : 1 };
+}
+
+/** Zepto search_products: products[] with price/mrp in paise, packSize text and "Name | Brand" names. */
+export function parseZeptoSearch(data: unknown, category: string, now: string): LiveOffer[] {
+  const products = (((data as { products?: unknown[] })?.products ?? (data as { data?: { products?: unknown[] } })?.data?.products ?? []) as Array<Record<string, unknown>>).filter((p) => p && p.isAd !== true);
+  return products
+    .map((p) => {
+      const rawName = String(p.name ?? '');
+      const [title, brandPart] = rawName.split('|').map((x) => x.trim());
+      const packaging = /^(pouch|tetra ?pack|bottle|box|jar|pack|can|carton|packet|sachet|tin)$/i;
+      const brand = brandPart && !packaging.test(brandPart) ? brandPart : title!.split(/\s+/)[0] || null;
+      const qty = typeof p.packSize === 'string' ? p.packSize : null;
+      const parsed = parsePack(qty) ?? parsePack(title);
+      const price = typeof p.price === 'number' && Number.isSafeInteger(p.price) && p.price >= 0 ? (p.price as number) : null;
+      const id = String(p.productVariantId ?? p.variantId ?? p.id ?? '');
+      const offer: LiveOffer = {
+        providerId: 'zepto',
+        storeId: null,
+        productId: String(p.storeProductId ?? id),
+        skuId: id,
+        providerRefs: { productVariantId: id, storeProductId: String(p.storeProductId ?? ''), cartProductId: String(p.cartProductId ?? '') },
+        name: `${brandPart && !packaging.test(brandPart) && !title!.toLowerCase().startsWith(brandPart.toLowerCase()) ? `${brandPart} ` : ''}${title}`.slice(0, 120),
+        brand,
+        variant: null,
+        category,
+        pack: parsed && parsed.multiplier === 1 ? parsed.pack : null,
+        stock: typeof p.availableQuantity === 'number' && p.availableQuantity <= 0 ? 'unavailable' : 'available',
+        unitPrice: price === null ? null : { currency: 'INR', paise: price },
+        maxPerOrder: typeof p.availableQuantity === 'number' && p.availableQuantity > 0 ? Math.min(p.availableQuantity as number, 20) : null,
+        fetchedAt: now,
+        quantityText: qty,
+      };
+      return offer;
+    })
+    .filter((o) => o.skuId && o.name);
 }
 
 export type LiveOffer = Offer & { quantityText: string | null };

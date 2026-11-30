@@ -59,6 +59,7 @@ export function storeViews(): Record<string, StoreView> {
     ...Object.fromEntries(DEMO_STORES.map((st) => [st.providerId, { name: st.name, nameHi: st.nameHi, short: st.shortName }])),
     swiggy_catalog: { name: 'Swiggy Instamart', nameHi: 'स्विगी इंस्टामार्ट', short: 'Swiggy' },
     zepto_catalog: { name: 'Zepto', nameHi: 'ज़ेप्टो', short: 'Zepto' },
+    swiggy: { name: 'Swiggy Instamart (your cart)', nameHi: 'स्विगी इंस्टामार्ट', short: 'Swiggy' },
   };
 }
 

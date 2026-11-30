@@ -499,6 +499,9 @@ export function interpretRules(transcript: string, ctx: InterpretContext): Inter
     } else if (t.t === 'word' && /^(a|b|ए|बी|बि)$/.test(x.src) && (q?.kind === 'choose_provider' || has((y) => y.tok.t === 'store_kw'))) {
       answers.push({ kind: 'choose_option', option: /^(a|ए)$/.test(x.src) ? 'A' : 'B', span: x.src });
       used.add(x.i);
+    } else if (q?.kind === 'choose_provider' && /^(sasta|sasti|saste|sastaa|cheap|cheaper|cheapest|सस्ता|सस्ती|सस्ते)$/.test(x.src)) {
+      answers.push({ kind: 'choose_option', option: 'cheapest', span: x.src });
+      used.add(x.i);
     } else if (t.t === 'filler' && /^(a)$/.test(x.src) && q?.kind === 'choose_provider') {
       answers.push({ kind: 'choose_option', option: 'A', span: x.src });
       used.add(x.i);

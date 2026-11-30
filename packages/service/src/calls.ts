@@ -1,5 +1,5 @@
 /**
- * Outbound demo calls through Plivo. Kin only dials a number the visitor verified in their account
+ * Outbound demo calls through Exotel, Twilio, Vonage or Plivo. Kin only dials a number the visitor verified in their account
  * (checked by the web layer with Clerk), within per-user, per-number and global limits.
  */
 import { createHash, randomBytes } from 'node:crypto';
@@ -11,6 +11,8 @@ import type { Deps } from './context';
 import { ServiceError, unprocessable } from './errors';
 import { enforce, LIMITS } from './ratelimit';
 import { openRequest } from './requests';
+import { vonageCreateCall } from './vonage';
+import { exotelCreateCall } from './exotel';
 
 export const INDIAN_MOBILE = /^\+91[6-9]\d{9}$/;
 const MAX_CONCURRENT_CALLS = 3;
@@ -52,33 +54,57 @@ export async function placeCall(deps: Deps, actor: Actor, phoneE164: string) {
     .insert(s.phoneCalls)
     .values({ householdId: m.householdId, userId: actor.userId, requestId: view.requestId, phoneE164, status: 'queued', streamTokenHash: hashToken(token) })
     .returning();
-  const answer = `${base}/voice/answer?call=${call!.id}&t=${token}`;
-  const res = await fetch(`https://api.plivo.com/v1/Account/${cfg.PLIVO_AUTH_ID}/Call/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Basic ${Buffer.from(`${cfg.PLIVO_AUTH_ID}:${cfg.PLIVO_AUTH_TOKEN}`).toString('base64')}` },
-    body: JSON.stringify({
-      from: cfg.PLIVO_FROM_NUMBER,
-      to: phoneE164,
-      answer_url: answer,
-      answer_method: 'POST',
-      hangup_url: `${base}/voice/hangup?call=${call!.id}&t=${token}`,
-      hangup_method: 'POST',
-      ring_timeout: 35,
-      time_limit: 600,
-      caller_name: 'Kin demo',
-    }),
-    signal: AbortSignal.timeout(10_000),
-  });
-  const body = (await res.json().catch(() => ({}))) as { request_uuid?: string; error?: string; message?: string };
-  if (!res.ok || !body.request_uuid) {
-    await deps.db.update(s.phoneCalls).set({ status: 'failed', endReason: `plivo ${res.status}: ${String(body.error ?? body.message ?? '').slice(0, 200)}`, endedAt: new Date() }).where(eq(s.phoneCalls.id, call!.id));
-    deps.log.warn({ status: res.status, plivo: body.error ?? body.message }, 'plivo call failed');
-    throw new ServiceError(502, 'CALL_FAILED', 'the phone provider refused the call; see the server log');
+  const q = `call=${call!.id}&t=${token}&p=${cfg.telephony}`;
+  const answer = `${base}/voice/answer?${q}`;
+  const hangup = `${base}/voice/hangup?${q}`;
+  let providerId: string | undefined;
+  let status = 0;
+  let detail = '';
+  if (cfg.telephony === 'exotel') {
+    const r = await exotelCreateCall(cfg, phoneE164, hangup, call!.id);
+    status = r.status;
+    providerId = r.sid;
+    detail = r.detail;
+  } else if (cfg.telephony === 'twilio') {
+    const form = new URLSearchParams({ To: phoneE164, From: cfg.TWILIO_FROM_NUMBER!, Url: answer, Method: 'POST', StatusCallback: hangup, StatusCallbackMethod: 'POST', Timeout: '35', TimeLimit: '600' });
+    form.append('StatusCallbackEvent', 'completed');
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${cfg.TWILIO_SID}/Calls.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${Buffer.from(`${cfg.TWILIO_SID}:${cfg.TWILIO_TOKEN}`).toString('base64')}` },
+      body: form,
+      signal: AbortSignal.timeout(10_000),
+    });
+    const body = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
+    status = res.status;
+    providerId = res.ok ? body.sid : undefined;
+    detail = body.message ? `${body.code ?? ''} ${body.message}` : '';
+  } else if (cfg.telephony === 'vonage') {
+    const r = await vonageCreateCall(cfg, phoneE164, answer, hangup);
+    status = r.status;
+    providerId = r.uuid;
+    detail = r.detail;
+  } else {
+    const res = await fetch(`https://api.plivo.com/v1/Account/${cfg.PLIVO_AUTH_ID}/Call/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Basic ${Buffer.from(`${cfg.PLIVO_AUTH_ID}:${cfg.PLIVO_AUTH_TOKEN}`).toString('base64')}` },
+      body: JSON.stringify({ from: cfg.PLIVO_FROM_NUMBER, to: phoneE164, answer_url: answer, answer_method: 'POST', hangup_url: hangup, hangup_method: 'POST', ring_timeout: 35, time_limit: 600, caller_name: 'Kin demo' }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const body = (await res.json().catch(() => ({}))) as { request_uuid?: string; error?: string; message?: string };
+    status = res.status;
+    providerId = res.ok ? body.request_uuid : undefined;
+    detail = String(body.error ?? body.message ?? '');
   }
-  await deps.db.update(s.phoneCalls).set({ status: 'dialing', providerRequestUuid: body.request_uuid }).where(eq(s.phoneCalls.id, call!.id));
-  deps.log.info({ callId: call!.id }, 'call placed');
+  if (!providerId) {
+    await deps.db.update(s.phoneCalls).set({ status: 'failed', endReason: `${cfg.telephony} ${status}: ${detail.slice(0, 200)}`, endedAt: new Date() }).where(eq(s.phoneCalls.id, call!.id));
+    deps.log.warn({ status, provider: cfg.telephony, detail }, 'call request refused');
+    throw new ServiceError(502, 'CALL_FAILED', /21219|unverified|whitelist|non-?whitelisted|not (a )?verified|trial/i.test(detail) ? 'This trial phone account can only call numbers verified in its console.' : 'The phone provider refused the call; see the server log.');
+  }
+  await deps.db.update(s.phoneCalls).set({ status: 'dialing', providerRequestUuid: providerId, providerCallUuid: cfg.telephony === 'plivo' ? null : providerId }).where(eq(s.phoneCalls.id, call!.id));
+  deps.log.info({ callId: call!.id, provider: cfg.telephony }, 'call placed');
   return { callId: call!.id, requestId: view.requestId };
 }
+
 
 export async function latestCall(deps: Deps, actor: Actor) {
   const [c] = await deps.db.select().from(s.phoneCalls).where(eq(s.phoneCalls.userId, actor.userId)).orderBy(desc(s.phoneCalls.createdAt)).limit(1);
