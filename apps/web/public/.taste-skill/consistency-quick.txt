@@ -1,0 +1,183 @@
+consistency  /home/prarabdha/work/wispr/kin/apps/web/public/index.html
+--quick: not checked: scroll-linked (stepping), scroll-reveal (the reveal walk; IntersectionObserver reveals are read), hover-spill, hidden-visual, loop-pause, forms, reduced-motion, the dead-IntersectionObserver walk (hidden content is read with scripts off and under reduced motion), hover-move. Still told: IntersectionObserver reveals (scroll-reveal), held sections (pinned) and CSS scroll timelines (scroll-linked); faults inside held or [data-big-scene] sections are WARNs
+
+1440x900  13 screens, 1 held section  1 FAIL  25 WARN
+  FAIL copy-headings   h2#how-h  "How Kin turns a spoken list into a baske"
+       "How Kin turns a spoken list into a basket" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: "What can family members ")  [1440-08-copy-headings.jpg]
+       fix: name the thing in every heading: the product, a part, the place or a section noun
+  WARN cut-text        ul.ui-notify__list > li.ui-note:nth-of-type(3) > span.ui-note__text > span.ui-note__body  "Revision 6, total ₹347"
+       cut 14px at the bottom by the overflow of div.wrap > div.grid > article.card.card--row:nth-of-type(2) > div.panel: a fragment run out through its panel's edge  [1440-18-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  WARN scroll-reveal   section#promise > div.wrap > p.mo-wh__text  "A demo order says demo. A prepared cart "
+       starts "color" (0.2 s) the moment it is scrolled into view (an IntersectionObserver) on span.mo-w:nth-of-type(1) (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)  [1440-15-scroll-reveal.jpg]
+       fix: show it at rest: no fade, rise or unmask when it is scrolled into view
+  WARN scroll-reveal   section#how  "How Kin turns a spoken list into a baske"
+       starts "border-left-color" (0.3 s) the moment it is scrolled into view (an IntersectionObserver) on li.mo-pc__step:nth-of-type(1) (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)  [1440-10-scroll-reveal.jpg]
+       fix: show it at rest: no fade, rise or unmask when it is scrolled into view
+  WARN pinned          section#how > div.wrap.mo-pc__grid  "How Kin turns a spoken list into a baske"
+       held on screen for 1 screen of scroll (position: sticky) while the page moves on (inside a dealt moment's section, [data-moment]: expected on every kind, two moments at most, house rule; its still is judged under reduced motion)  [1440-22-pinned.jpg]
+       fix: let the section scroll with the page
+  WARN same-action     div.grid.grid--top > div.span-5.stack-5 > p:nth-of-type(2) > a.link  "See the family inbox"
+       "See the family inbox" is a button in one place and a text link in another: one action in two looks  [1440-14-same-action.jpg]
+       fix: show one action one way: the same button wherever it repeats, or a text link everywhere
+  WARN cta             section#how  "How Kin turns a spoken list into a baske"
+       a section over 1.5 screens long with no link or button in it  [1440-11-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN cta             section#voice  "Voice controls for a slower pace"
+       a section over 1.5 screens long with no link or button in it  [1440-16-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN text-contrast   div.at-rise.to-edge > div.ui.ui-panel > div.ui-chat__input > span.ui-chat__ph  "Type instead of speaking"
+       3 lines of text in drawn mocks read under 4.5:1 (1 colour pair), the worst "Type instead of speaking" in #848484 on #ffffff at 3.74:1  [1440-17-text-contrast.jpg]
+       fix: lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger
+  WARN section-gaps    section#screen / section#how
+       319px between these sections, +47% against the median 217px  [1440-09-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    section#how / section#totals
+       295px between these sections, +36% against the median 217px  [1440-12-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN links           div.nav__menu > div.wrap.grid > div.menu-col.span-3:nth-of-type(1) > a:nth-of-type(3)  "Order statusDemo, cart or order"
+       "Order statusDemo, cart or order" only scrolls to #promise, where nothing completes it
+       fix: point every link at a real section, page or file
+  WARN links           header.nav > div.wrap.nav__bar > div.nav__actions > a.nav__link  "Sign in"
+       "Sign in" goes to /login, which does not exist here  [1440-01-links.jpg]
+       fix: point every link at a real section, page or file
+  WARN links           header.nav > div.wrap.nav__bar > div.nav__actions > a.btn.btn--primary  "Try the demo"
+       "Try the demo" goes to /shop, which does not exist here  [1440-02-links.jpg]
+       fix: point every link at a real section, page or file
+  WARN links           div.hero-text > div.hero__c > div.btn-row > a.btn.btn--secondary  "See the family inbox"
+       "See the family inbox" goes to /family, which does not exist here  [1440-03-links.jpg]
+       fix: point every link at a real section, page or file
+  WARN nav-labels      header.nav > div.wrap.nav__bar > a.nav__logo  "Kin"
+       "Kin" opens a section headed "Voice grocery app for older parents"  [1440-04-nav-labels.jpg]
+       fix: name each nav link after the heading of the section it opens
+  WARN nav-labels      div.wrap.nav__bar > nav.nav__links > div.nav__item:nth-of-type(1) > a.nav__link  "Product"
+       "Product" opens a section headed "The parent's shopping screen"  [1440-05-nav-labels.jpg]
+       fix: name each nav link after the heading of the section it opens
+  WARN nav-labels      div.nav__item:nth-of-type(1) > div.nav__menu > div.wrap.grid > a.menu-card.span-3  "Speaking0.8× डेमो ऑर्डर कन्फ़र्म कर दूँ?"
+       "Speaking0.8× डेमो ऑर्डर कन्फ़र्म कर दूँ?" opens a section headed "Which voices does Kin use?"
+       fix: name each nav link after the heading of the section it opens
+  WARN fade-cut        figure.mo-pc__visual.mo-pc__visual--lit:nth-of-type(4) > div.ui.kin > div.kin-sum:nth-of-type(3) > span:nth-of-type(1)  "3 items at Demo Store B"
+       a line of div.ui.kin fades out under its edge ("3 items at Demo Store "): drawn at a fraction of #494949 on #ffffff, half-erased (inside a held section or scroll scene, whose motion --quick does not check)  [1440-13-fade-cut.jpg]
+       fix: fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased
+  WARN fade-cut        ul.ui-notify__list > li.ui-note:nth-of-type(3) > span.ui-note__text > span.ui-note__title  "Milk set to 2 packets 3m"
+       2 lines of div.ui.ui-notify fade out under its edge ("Milk set to 2 packets ", "3m"): drawn at a fraction of #232323 on #ffffff, half-erased  [1440-19-fade-cut.jpg]
+       fix: fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased
+  WARN copy-length     section#faq  "Questions"
+       1 section over 90 words a screen outside the UI mocks ("Questions" 152); 59 words a screen across the page (594 words in 10 screens): a tech page says it in about 80 or fewer  [1440-20-copy-length.jpg]
+       fix: cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences
+  WARN nav-current     header.nav
+       the nav stays on screen with 3 links to the page's sections, but never marks the one you are in (no link changes as the page scrolls)  [1440-07-nav-current.jpg]
+       fix: mark the link of the section on screen (a colour, a weight or a line under it) as the visitor scrolls
+  WARN button-contrast div.hero-text > div.hero__c > div.btn-row > a.btn.btn--secondary  "See the family inbox"
+       the button "See the family inbox" (#ebebeb) stands only 1.19:1 off the ground around it: it reads as part of the ground, or as switched off  [1440-06-button-contrast.jpg]
+       fix: give the button a fill that stands at least 1.5:1 off what is around it, or an outline in the ink
+  WARN empty-area      footer#contact  "Try the demo in your browser"
+       38% of the section is empty: 32px of empty rows between its content, 33% beside content that covers under half the container, in its 720px of rows (WARN over 35%, FAIL over 50%)  [1440-21-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN action-repeat   header.nav > div.wrap.nav__bar > div.nav__actions > a.btn.btn--primary:nth-of-type(2)  "try the demo"
+       "try the demo" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it  [1440-23-action-repeat.jpg]
+       fix: show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once
+  WARN container-edges div.wrap.mo-pc__grid > div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1)  "Say the grocery list in one go “Ek kilo "
+       4 text blocks start on a left line at x 106, 26px from the container's left: text starts on the container's left, or on one split line (x 623, 732, 841) (also "Answer Kin one question at a tim", "Kin says what the store changed ", "Kin waits for a specific yes Kin") (it is in a scroll scene: told as a WARN) (SR-6)  [1440-rhythm-01-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+
+390x844  15 screens  2 FAIL  12 WARN
+  FAIL cut-text        div.kin-win__body > div.kin-win__convo > div.kin-btns > span.kin-btn:nth-of-type(3)  "Slower"
+       cut 6px at the bottom by the overflow of section.hero.hero--centred > div.wrap > div.hero-text > div.hero__window  [390-01-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  FAIL section-gaps    section#faq / footer#contact
+       525px between these sections, +268% against the median 143px of gaps at a change of ground  [390-14-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN cut-text        div.ui.kin > div:nth-of-type(3) > div.kin-line:nth-of-type(1) > small  "1 kg × 1"
+       cut 3px at the bottom by the overflow of div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > figure.mo-pc__visual.mo-pc__visual--lit (inside a held section or scroll scene, whose motion --quick does not check) (and 1 more like it: "Brand?")  [390-03-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  WARN cut-text        div.at-corner.to-edge > div.ui.ui-panel > div.kin-sum:nth-of-type(6) > span:nth-of-type(1)  "Delivery and handling"
+       cut 10px at the bottom by the overflow of section#family > div.wrap > div.grid.grid--top > div.frame.frame--split: a fragment run out through its panel's edge (and 1 more like it: "₹20")  [390-06-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  WARN cut-text        div.ui-msg.ui-msg--bot:nth-of-type(3) > span.ui-msg__col > span.ui-chat__answer > span.ui-chat__w:nth-of-type(13)  "from"
+       cut 7px at the bottom by the overflow of div.group > div.grid > article.card.card--row:nth-of-type(2) > div.panel: a fragment run out through its panel's edge (and 1 more like it: "B?")  [390-08-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  WARN cut-text        div.at-rise.to-edge > div.ui.ui-panel > div.ui-voice__who > span.ui-voice__name  "Kin"
+       cut 4px at the bottom by the overflow of div.wrap > div.grid > article.card.card--row:nth-of-type(1) > div.panel: a fragment run out through its panel's edge (and 1 more like it: "Revision 6, total ₹347")  [390-12-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  WARN scroll-reveal   section#promise > div.wrap > p.mo-wh__text  "A demo order says demo. A prepared cart "
+       starts "color" (0.2 s) the moment it is scrolled into view (an IntersectionObserver) on span.mo-w:nth-of-type(1) (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)  [390-07-scroll-reveal.jpg]
+       fix: show it at rest: no fade, rise or unmask when it is scrolled into view
+  WARN same-action     div.grid.grid--top > div.span-5.stack-5 > p:nth-of-type(2) > a.link  "See the family inbox"
+       "See the family inbox" is a button in one place and a text link in another: one action in two looks  [390-05-same-action.jpg]
+       fix: show one action one way: the same button wherever it repeats, or a text link everywhere
+  WARN cta             section#how  "How Kin turns a spoken list into a baske"
+       a section over 1.5 screens long with no link or button in it  [390-04-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN cta             section#voice  "Voice controls for a slower pace"
+       a section over 1.5 screens long with no link or button in it  [390-09-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN text-contrast   div.at-rise.to-edge > div.ui.ui-panel > div.ui-chat__input > span.ui-chat__ph  "Type instead of speaking"
+       3 lines of text in drawn mocks read under 4.5:1 (1 colour pair), the worst "Type instead of speaking" in #848484 on #ffffff at 3.74:1  [390-10-text-contrast.jpg]
+       fix: lift the mocks' muted text (labels, meta, initials) to 4.5:1 on their own panel, or set it larger
+  WARN section-gaps    section#voice / section#faq
+       197px between these sections, +39% against the median 142px  [390-13-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN fade-cut        div.ui.ui-panel > div.ui-slider__row:nth-of-type(3) > div.ui-slider__top > span  "Pause before listening"
+       2 lines of div.ui.ui-panel fade out under its edge ("Pause before listening", "1.5 s"): drawn at a fraction of #686868 on #ffffff, half-erased  [390-11-fade-cut.jpg]
+       fix: fit the mock's rows inside its panel (fewer rows, a taller panel), or end the fade below the last whole row: no row half-erased
+  WARN button-contrast div.hero-text > div.hero__c > div.btn-row > a.btn.btn--secondary  "See the family inbox"
+       the button "See the family inbox" (#ebebeb) stands only 1.19:1 off the ground around it: it reads as part of the ground, or as switched off  [390-02-button-contrast.jpg]
+       fix: give the button a fill that stands at least 1.5:1 off what is around it, or an outline in the ink
+
+first screen at 1280, 1152, 1024, 896, 768  0 FAIL  0 WARN
+
+the page at 320x640, walked for what runs past the screen's edge  0 FAIL
+
+checks
+  PASS assets                 PASS shader-lint            PASS gl-fallback            
+  PASS empty-visual           PASS hero-fill              PASS flush                  
+  PASS placeholder            PASS sample-label           PASS caption                
+  PASS credit-wall            PASS nav                    PASS nav-covers             
+  PASS spill                  PASS off-viewport           PASS fold-card              
+  SKIP hover-spill            PASS overlap-text           PASS collide                
+  PASS tap-size               PASS row-gap                FAIL cut-text               
+  PASS fold-cut               PASS marquee                SKIP scroll-linked          
+  WARN scroll-reveal          WARN pinned                 SKIP loop-pause             
+  SKIP reduced-motion         PASS hidden-content         PASS webgl                  
+  PASS no-visual              PASS text-only              PASS card-visual            
+  SKIP hidden-visual          PASS card-family            PASS card-layout            
+  PASS nesting                PASS effect-repeat          PASS ui-fit                 
+  PASS ui-centre              PASS dark-ground            PASS button-styles          
+  PASS button-shape           WARN same-action            PASS button-picture         
+  WARN cta                    PASS pricing-tiers          PASS copy-headline          
+  PASS copy-fact              FAIL copy-headings          PASS copy-buttons           
+  PASS copy-actions           PASS heading-scale          PASS stagger                
+  PASS top-stagger            PASS off-grid               PASS col-edge               
+  PASS right-edge             PASS centre-axis            PASS tilt                   
+  PASS contrast               WARN text-contrast          PASS body-size              
+  PASS busy-ground            FAIL section-gaps           PASS proximity              
+  PASS hole                   WARN links                  SKIP forms                  
+  PASS photo-upscale          PASS photo-set              PASS photo-credit           
+  PASS nav-family             WARN nav-labels             PASS link-styles            
+  PASS heading-align          PASS label-centre           PASS fake-button            
+  PASS stranded-action        PASS orphan                 PASS unit-break             
+  PASS tab-wrap               PASS effects-fit            WARN fade-cut               
+  PASS photo-weight           WARN copy-length            WARN nav-current            
+  PASS progress-bar           PASS photo-repeat           WARN button-contrast        
+  PASS photo-print            PASS grounds                PASS split-align            
+  PASS fact-agree             PASS fold-action            PASS action-count           
+  PASS one-screen             SKIP hover                  SKIP hover-move             
+  PASS product-shown          PASS same-object            PASS font-load              
+  PASS visual-caption         PASS visual-empty           PASS effect-kind            
+  PASS hero-enter             PASS moment-none            PASS street-number          
+  PASS postcode               PASS coordinates            PASS company-number         
+  PASS phone-number           PASS hero-screen            PASS section-height         
+  PASS section-air            PASS one-section            PASS one-heading            
+  WARN container-edges        PASS row-lines              PASS split-pair             
+  PASS motion-layer           PASS count-text             PASS loop-cycle             
+  PASS section-tile           WARN empty-area             PASS a11y-name              
+  PASS img-alt                PASS field-label            PASS heading-order          
+  PASS tabindex               PASS focus-ring             PASS focus-visible          
+  PASS focus-hidden           PASS skip-link              PASS menu-toggle            
+  PASS lang                   PASS page-meta              PASS share-meta             
+  WARN action-repeat          PASS map-link               PASS open-now               
+  PASS assumed                PASS run-on                 PASS form-fields            
+  PASS form-send              
+
+total  3 FAIL  37 WARN  (crops and report.json in /home/prarabdha/work/wispr/kin/apps/web/public/.taste-skill/consistency)

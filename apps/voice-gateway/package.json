@@ -1,0 +1,32 @@
+{
+  "name": "@kin/voice-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "build": "tsup",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@ai-sdk/groq": "4.0.89",
+    "@ai-sdk/openai": "4.0.126",
+    "@modelcontextprotocol/client": "2.4.0",
+    "ai": "7.0.185",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "ws": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@kin/contracts": "workspace:*",
+    "@kin/db": "workspace:*",
+    "@kin/domain": "workspace:*",
+    "@kin/service": "workspace:*",
+    "@kin/voice": "workspace:*",
+    "@types/ws": "8.18.2",
+    "tsup": "8.5.1",
+    "tsx": "4.23.15"
+  }
+}

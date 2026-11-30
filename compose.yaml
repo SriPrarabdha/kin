@@ -1,0 +1,197 @@
+# Kin public demo stack, all on this server:
+#   proxy (nginx, rate limits) ← cloudflared quick tunnel (public HTTPS) and 127.0.0.1:80 (operator, OAuth callback)
+#   web (Next.js + Clerk) · worker (pg-boss, live catalogue MCP sessions) · voice (Plivo media gateway)
+#   tts (Fish Audio Drama 3 on the GPU via vLLM-Omni) · db (PostgreSQL 17)
+# Usage: docker compose up -d --build   ·   docker compose logs -f   ·   docker compose run --rm tunnel-url
+name: kin
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://kin:${POSTGRES_PASSWORD:-kin-local-dev}@db:5432/kin
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+  BETTER_AUTH_URL: ${PUBLIC_URL_FALLBACK:-http://localhost}
+  TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?set TOKEN_ENCRYPTION_KEY in .env}
+  TOKEN_KEY_ID: ${TOKEN_KEY_ID:-k1}
+  PROVIDER_MODE: ${PROVIDER_MODE:-demo}
+  ENABLED_PROVIDERS: ${COMPOSE_ENABLED_PROVIDERS:-swiggy_catalog,zepto_catalog}
+  LIVE_CHECKOUT_ENABLED: "false"
+  LIVE_CART_WRITES_ENABLED: ${LIVE_CART_WRITES_ENABLED:-false}
+  INTENT_MODE: ${INTENT_MODE:-auto}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  INTENT_MODEL: ${INTENT_MODEL:-qwen/qwen3.8-27b}
+  STT_MODEL: ${STT_MODEL:-whisper-large-v3-turbo}
+  STT_MODE: browser
+  TTS_MODE: server
+  TTS_ENGINE: drama3
+  DRAMA3_URL: http://tts:8091
+  DRAMA3_MODEL: models/drama-3
+  TTS_REF_AUDIO: /voices-ref/kyutai-developer.wav
+  TTS_REF_TEXT: ${TTS_REF_TEXT:?set TTS_REF_TEXT in .env}
+  VOICES_DIR: /app/voices
+  CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?set CLERK_SECRET_KEY in .env}
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:?set NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY in .env}
+  PLIVO_AUTH_ID: ${PLIVO_AUTH_ID:-}
+  PLIVO_AUTH_TOKEN: ${PLIVO_AUTH_TOKEN:-}
+  PLIVO_FROM_NUMBER: ${PLIVO_FROM_NUMBER:-}
+  CALLS_ENABLED: ${CALLS_ENABLED:-true}
+  CLOUDFLARED_METRICS_URL: http://cloudflared:2000
+  CATALOG_SERVICE_URL: http://worker:8090
+  LIVE_CATALOG_TTL_SECONDS: ${LIVE_CATALOG_TTL_SECONDS:-600}
+  FAMILY_ROLEPLAY: "true"
+  DEMO_CONTROLS_ENABLED: ${DEMO_CONTROLS_ENABLED:-true}
+  DEV_LOGIN_ENABLED: "false"
+  QUOTE_TTL_SECONDS: ${QUOTE_TTL_SECONDS:-120}
+  FAMILY_APPROVAL_TTL_SECONDS: ${FAMILY_APPROVAL_TTL_SECONDS:-1800}
+  CONFIRMATION_TTL_SECONDS: ${CONFIRMATION_TTL_SECONDS:-120}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: kin
+      POSTGRES_USER: kin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kin-local-dev}
+    volumes:
+      - kin-db:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${COMPOSE_DB_PORT:-55433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kin -d kin"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., dockerfile: infra/Dockerfile, target: tools }
+    image: kin-tools:local
+    command: ["node", "dist/migrate.js"]
+    environment: *app-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  seed:
+    profiles: ["tools"]
+    image: kin-tools:local
+    command: ["node", "dist/seed.js"]
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
+  tts:
+    build: { context: infra/tts }
+    image: kin-tts:local
+    working_dir: ${TTS_HOME:?set TTS_HOME (vLLM-Omni + Drama 3 directory) in .env}
+    command:
+      - ${TTS_HOME}/.venv-vomni/bin/vllm
+      - serve
+      - models/drama-3
+      - --omni
+      - --port
+      - "8091"
+      - --host
+      - 0.0.0.0
+      - --gpu-memory-utilization
+      - "${TTS_GPU_MEMORY_UTILIZATION:-0.85}"
+    environment:
+      PATH: ${TTS_HOME}/.venv-vomni/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      CUDA_HOME: /usr/local/cuda
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - ${TTS_HOME}:${TTS_HOME}:ro
+      - ${UV_PYTHON_DIR:?set UV_PYTHON_DIR in .env}:${UV_PYTHON_DIR}:ro
+      - ${CUDA_TOOLKIT_DIR:-/usr/local/cuda-13.4}:/usr/local/cuda:ro
+      - kin-tts-cache:/home/kin
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8091/v1/models"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 900s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: web
+      args:
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+    image: kin-web:local
+    environment:
+      <<: *app-env
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+    volumes:
+      - ./voices/ref:/voices-ref:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
+  worker:
+    build: { context: ., dockerfile: infra/Dockerfile, target: worker }
+    image: kin-worker:local
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  voice:
+    build: { context: ., dockerfile: infra/Dockerfile, target: voice }
+    image: kin-voice:local
+    environment:
+      <<: *app-env
+      PORT: "8080"
+    volumes:
+      - ./voices/ref:/voices-ref:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+  proxy:
+    image: nginx:1.31.10-alpine
+    volumes:
+      - ./infra/proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "127.0.0.1:80:80"
+    depends_on:
+      web: { condition: service_started }
+      voice: { condition: service_started }
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    command: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "--url", "http://proxy:80"]
+    depends_on:
+      proxy: { condition: service_started }
+    restart: unless-stopped
+
+  # Prints the current public URL: docker compose run --rm tunnel-url
+  tunnel-url:
+    profiles: ["tools"]
+    image: curlimages/curl:8.17.0
+    command: ["-s", "http://cloudflared:2000/quicktunnel"]
+    depends_on:
+      cloudflared: { condition: service_started }
+
+volumes:
+  kin-db:
+  kin-tts-cache:
+    name: kin-tts-cache

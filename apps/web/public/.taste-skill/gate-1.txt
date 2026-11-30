@@ -1,0 +1,8 @@
+gate: checking index.html (software); this takes a few minutes on a CPU Chrome
+gate: 1 FAIL open
+  FAIL section-gaps     section#faq / footer#contact  [1440, 390]
+       434px between these sections, +70% against the median 256px of gaps at a change of ground
+       fix: use one gap between sections (all within 25% of each other)
+  33 WARN (not blocking), first: cut-text ul.ui-notify__list > li.ui-note:nth-of-t; scroll-reveal section#promise > div.wrap > p.mo-wh__te; scroll-reveal section#how "How Kin builds a grocery ba; pinned section#how > div.wrap.mo-pc__grid "How ; same-action div.grid.grid--top > div.span-5.stack-5 
+A FAIL you judge false: add {"check": "<id>", "target": "<its where, enough to name that one finding>", "reason": "<why, 12+ characters>"} to .taste-skill/waivers.json (one finding each, 5 at most, never for kit-edited or checker-gaming); it goes in your report. Never edit the kit's files or hide the page from the checker.
+GATE: FAIL 1 (round 1 of 3)

@@ -1,0 +1,8 @@
+{
+  "name": "@kin/voice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@kin/contracts": "workspace:*", "sherpa-onnx-node": "1.13.8" }
+}

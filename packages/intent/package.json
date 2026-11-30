@@ -1,0 +1,17 @@
+{
+  "name": "@kin/intent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/groq": "4.0.89",
+    "@ai-sdk/openai": "4.0.126",
+    "@kin/contracts": "workspace:*",
+    "@kin/domain": "workspace:*",
+    "ai": "7.0.185",
+    "zod": "4.6.7"
+  }
+}

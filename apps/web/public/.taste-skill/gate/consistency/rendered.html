@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="round" data-ground="sky" data-buttons="tonal" data-motion="" class="m-enter mo-js m-enter-done mo-safe" data-mode="light" style="--g-kl: 0.986; --g-k: 0.986; --g-kp: 0.128; --g-kd: 1.000;" data-tone="light" data-moments-ready="2" data-ready="1"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kin: voice grocery app for older parents in India</title>
+<meta name="description" content="A parent says the grocery list in Hindi, English or Hinglish; Kin asks only for missing details, compares delivered totals and waits for a clear yes.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kin: voice grocery app for older parents in India">
+<meta property="og:description" content="Say the list in Hindi, English or Hinglish. Kin compares delivered totals and waits for a clear yes.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<!-- <link rel="canonical" href="https://[the client's domain]/"> : no domain yet, listed in the report -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f3f3f3; --p-ink: #232323; --p-muted: #686868;
+  --p-accent: #a1ffcb; --p-accent-ink: #232323; --p-action: #232323; --p-action-ink: #ffffff;
+  --p-inv-bg: #232323; --p-inv-surface: #303030; --p-inv-ink: #ffffff; --p-inv-muted: #a4a4a4;
+  --p-inv-accent: #a1ffcb; --p-inv-accent-ink: #232323; --p-inv-action: #a1ffcb; --p-inv-action-ink: #232323;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.028em;
+  --display-tracking-xl: -0.036em;
+  --display-stretch: 96%;
+  --ly-scale: 1.04;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/slider/fragment.css">
+<link rel="stylesheet" href="assets/ui/chat/fragment.css">
+<link rel="stylesheet" href="assets/ui/voice/fragment.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+<link rel="modulepreload" href="assets/moments/word-highlight/moment.js">
+<!-- page CSS: only what sits inside a visual (Kin's own screens drawn as live HTML) and one --p-h per card group -->
+<style>
+  /* body text in the ink (7:1): the hero's line under the h1 reads as text, not a caption */
+  .hero--centred .hero__lead { color: var(--ink); }
+  /* the name across the wrap keeps the top of its capital inside its own box */
+  #contact .close__word { line-height: 1.04; }
+
+  /* ---- Kin's own UI, drawn as live HTML (shared by the hero window, the app frame and the step cards) ---- */
+  .kin { font: 400 14px/1.45 var(--font-text); color: var(--u-ink); }
+  .kin b { font-weight: 500; }
+  .kin-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 99px; font: 500 12px/1 var(--font-text); background: var(--u-fill-2); color: var(--u-ink); white-space: nowrap; }
+  .kin-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+  .kin-chip--live { background: #a1ffcb; color: #1b3a28; }
+  .kin-chip--ask { background: #d6e0e9; color: #25303a; }
+  .kin-chip--wait { background: #ececec; color: #232323; }
+  .kin-money { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kin-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kin-btn { display: inline-flex; align-items: center; justify-content: center; height: var(--btn-h); padding: 0 var(--s-5); border-radius: 999px; font: 500 16px/1 var(--font-text); background: color-mix(in oklab, #232323 8%, #ffffff); color: #232323; white-space: nowrap; }
+  .kin-btn--go { background: #232323; color: #ffffff; }
+  .kin-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--u-line); }
+  .kin-line > span:first-child { font-weight: 500; }
+  .kin-line small { grid-column: 1; color: var(--u-muted); font-size: 13px; }
+  .kin-line .kin-money { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .kin-sum { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; color: var(--u-text-2); }
+  .kin-sum--total { padding-top: 10px; color: var(--u-ink); font-weight: 500; font-size: 18px; }
+  .kin-sum--total .kin-money { font-size: 22px; }
+  .kin-say { padding: 10px 14px; border-radius: 16px; max-width: 92%; min-width: min(220px, 100%); }
+  .kin-say--me { justify-self: end; background: #232323; color: #ffffff; border-bottom-right-radius: 6px; }
+  .kin-say--kin { justify-self: start; background: var(--u-fill-2); border-bottom-left-radius: 6px; }
+  .kin-say small { display: block; margin-bottom: 2px; font-size: 12px; opacity: .72; }
+  .kin-tool { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--u-muted); }
+  .kin-tool::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+
+  /* the hero window */
+  .kin-win { --fx-bg: #ffffff; --fx-surface: #f3f3f3; --fx-ink: #232323; --fx-muted: #686868; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 16px; box-shadow: var(--u-shadow); overflow: hidden; }
+  .kin-win__bar { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border-bottom: 1px solid var(--u-line); color: var(--u-muted); font-size: 13px; }
+  .kin-win__bar b { color: var(--u-ink); }
+  .kin-win__bar .sp { flex: 1; }
+  .kin-win__dots { display: inline-flex; gap: 6px; } .kin-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--u-fill-3); }
+  .kin-win__body { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 420px; }
+  .kin-win__basket { padding: 12px 16px; border-right: 1px solid var(--u-line); }
+  .kin-win__basket .kin-line { padding: 8px 0; grid-template-columns: minmax(0, 1fr) auto; }
+  .kin-win__basket .kin-line small { display: none; }
+  .kin-win__basket .kin-line .kin-money { grid-row: auto; }
+  @media (max-width: 1279px) { .kin-win__body { grid-template-columns: minmax(0, 1fr); } .kin-win__basket, .hero__window .kin-tool { display: none; } }
+  .kin-win__label { font-size: 12px; color: var(--u-muted); margin-bottom: 4px; }
+  .kin-win__convo { display: grid; align-content: start; gap: 10px; padding: 14px 18px; }
+  @media (max-width: 639px) {
+    .kin-win__body { grid-template-columns: minmax(0, 1fr); }
+    .kin-win__basket, .kin-win__bar .kin-win__where, .hero__window .kin-tool { display: none; }
+    .kin-win__convo { padding: 12px 14px; gap: 8px; font-size: 13px; }
+  }
+
+  /* app-frame (sections-library.md, app-frame: the recipe's page CSS) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+  .kin-pane__head { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px; border-bottom: 1px solid var(--u-line); }
+  .kin-pane__head .sp { flex: 1; }
+  .kin-pane__title { font-weight: 500; font-size: 15px; }
+  .kin-talk { display: grid; gap: 10px; padding: 16px 18px; }
+  .kin-open { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 0 24px; padding: 8px 18px 16px; }
+  .kin-open__side { display: grid; align-content: start; gap: 14px; padding-top: 12px; }
+  .kin-open__side .kin-btn { width: 100%; }
+  .kin-facts { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--u-fill); font-size: 13px; }
+  .kin-facts div { display: flex; justify-content: space-between; gap: 8px; }
+  .kin-facts span:first-child { color: var(--u-muted); }
+  @media (max-width: 1279px) { .kin-open { grid-template-columns: minmax(0, 1fr); } .kin-open__side { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 639px) { .kin-open__side { grid-template-columns: minmax(0, 1fr); } .kin-open__side .kin-facts:nth-of-type(2) { display: none; } }
+
+  /* the four step cards of #how (pinned-chapters visuals) */
+  .kin-card { width: min(440px, 100%); margin: 0; padding: 20px; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 20px; box-shadow: var(--u-shadow); display: grid; gap: 12px; align-content: start; }
+  .kin-card__top { display: flex; align-items: center; gap: 10px; }
+  .kin-card__top .sp { flex: 1; }
+  .kin-card__q { font-size: 18px; line-height: 1.4; font-weight: 500; }
+  .kin-card .kin-btns .kin-btn { flex: 1 1 0; }
+  .kin-meter { display: flex; align-items: center; gap: 3px; height: 28px; }
+  .kin-meter i { width: 4px; border-radius: 2px; background: #232323; height: calc(var(--h) * 1px); opacity: .8; }
+  .kin-delta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kin-delta > div { padding: 2px 0 2px 12px; border-left: 2px solid var(--u-line-2); }
+  .kin-delta small { display: block; color: var(--u-muted); font-size: 12px; }
+  .kin-delta b { font-size: 20px; font-weight: 500; }
+  /* the drawn card stands at the top of its lit frame and is cut by the frame's foot under a fade */
+  #how .mo-pc__visual.mo-pc__visual--lit { align-items: flex-start; overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent); mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+  [data-moment="pinned-chapters"]:not(.is-live) .mo-pc__visual.mo-pc__visual--lit { aspect-ratio: auto; height: 30svh; }
+  @media (min-width: 640px) and (max-width: 1023px) { main > #how[data-moment]:not(.is-live) { min-height: 200svh; } }
+  @media (max-width: 639px) {
+    [data-moment="pinned-chapters"]:not(.is-live) .mo-pc__visual.mo-pc__visual--lit { height: 22svh; padding: 16px; }
+    .kin-card { padding: 14px; gap: 10px; }
+  }
+
+  /* the comparison table of #totals */
+  .cmp { display: grid; align-content: start; }
+  .cmp__row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px; column-gap: 24px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); }
+  .cmp__row > :not(:first-child) { text-align: right; }
+  .cmp__row--head { min-height: 56px; align-items: end; padding-bottom: 12px; }
+  .cmp__row--head [role="columnheader"] { font: 500 var(--t-lead)/1.3 var(--font-text); }
+  .cmp__row--total { min-height: 64px; font-weight: 500; font-size: var(--t-lead); }
+  .cmp [role="cell"] { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  @media (max-width: 639px) { .cmp__row { grid-template-columns: minmax(0, 1fr) 72px 72px; column-gap: 12px; } .cmp__row--head [role="columnheader"] { font-size: 16px; } }
+  @media (max-width: 1023px) { #totals .frame--split { margin-top: var(--s-7); } }
+
+  /* the split frames hold Kin's drawn UI on the lit ground, like every other UI frame of the page */
+  #totals .frame--split, #family .frame--split { background: var(--ground-bg); }
+  /* the family approval card in #family's split frame */
+  .kin-appr { padding: 18px 20px; }
+  .kin-appr__head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .kin-appr__head .sp { flex: 1; }
+  .kin-appr__meta { color: var(--u-muted); font-size: 13px; margin-bottom: 8px; }
+  .kin-appr .kin-btns { margin-top: 14px; }
+  .kin-appr .kin-btns .kin-btn { flex: 1 1 0; height: 44px; }
+
+  /* the statement's one strong word: the mint accent darkened toward the ink so it reads on white */
+  #promise { --accent: color-mix(in oklab, var(--p-accent) 38%, var(--p-ink)); }
+  /* a phone keeps the hero's notice pill on one line */
+  @media (max-width: 639px) { .hero--centred .pill .muted { display: none; } }
+  /* the questions: the page's split on the .wrap from 1024; from 640 to 1023 two screens, the words and the
+     outcome card on the first, the answers on the second; a phone does the same with .g2m */
+  @media (min-width: 1024px) { #faq > .wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; } }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #faq { --h: 2; }
+    #faq > .wrap { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
+    #faq > .wrap > * { min-height: 0; align-self: start; }
+  }
+  /* the outcome card under the questions' words; it takes what the words leave of the screen, so the section
+     ends on its picture and the gap to the footer matches the page's other gaps */
+  .kin-outcome { --p-h: 280px; margin-top: var(--s-5); }
+  @media (min-width: 1280px) { .kin-outcome { --p-h: 460px; } }
+  @media (min-width: 640px) and (max-width: 1023px) { .kin-outcome { --p-h: 380px; } }
+  @media (max-width: 639px) {
+    .hero__window .kin-btns .kin-btn:nth-child(3) { display: none; }
+    #faq > .wrap { display: flex; flex-direction: column; gap: var(--s-4); height: 100%; }
+    #faq .faq-head { display: contents; }
+    #faq .faq { margin-top: var(--s-4); }
+    #faq .kin-outcome { order: 2; flex: 1 1 auto; min-height: 260px; margin-top: var(--s-4); }
+  }
+  /* #voice card group: one panel height for both rows */
+  #voice .panel { --p-h: 260px; }
+  @media (max-width: 639px) { #voice .panel { --p-h: 180px; } #voice .ui-chat__day { display: none; } #voice .stage { --fade-h: 40px; } }
+</style>
+<link rel="stylesheet" href="http://127.0.0.1:5200/assets/moments/pinned-chapters/moment.css"><link rel="stylesheet" href="http://127.0.0.1:5200/assets/moments/word-highlight/moment.css"></head>
+<body>
+<!-- type: software (site-kind software)
+     deal: hero centred, nav nav-mega, close close-word, footer footer-statement, rhythm space, buttons tonal, mark ring,
+           palette white-mint-tiles (trade ai), type instrument, radius round, lit ground sky, grounds none,
+           effect grain-gradient (the hero frame), card ground none (pick: nothing fits the grain family)
+     moments: pinned-chapters in #how (the four steps of one order), word-highlight in #promise (the status statement) -->
+
+<header class="nav" data-m-nav="1">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Kin</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#screen">Product <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><button class="nav__expand" type="button" aria-label="Show Product links" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Shopping</p>
+              <a href="#how">How it works<span>From spoken list to basket</span></a>
+              <a href="#totals">Delivered totals<span>Every fee in the price</span></a>
+              <a href="#promise">Order status<span>Demo, cart or order</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Speaking</p>
+              <a href="#voice">Voice controls<span>Repeat, slower, undo</span></a>
+              <a href="#simulated">Demo limits<span>What is simulated today</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#voices">
+              <div class="panel">
+                <div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:24px">
+                  <div class="ui ui-panel kin kin-card" style="margin:0;width:260px;padding:14px" aria-hidden="true">
+                    <div class="kin-card__top"><span class="kin-chip kin-chip--live">Speaking</span><span class="sp"></span><span class="kin-money">0.8×</span></div>
+                    <div>डेमो ऑर्डर कन्फ़र्म कर दूँ?</div>
+                  </div>
+                </div></div>
+              </div>
+              <span class="t-card">Hindi voice</span>
+              <span class="t-small muted">Piper voices on Kin's server</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#family">Family</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/login">Sign in</a>
+      <a class="btn btn--primary" href="/shop">Try the demo</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred is-still is-entered" data-enter="" aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#simulated"><span>Browser demo, 2 fictional stores</span><span class="muted">See what is simulated</span></a>
+        <h1 id="hero-h">Voice grocery app for older parents</h1>
+        <p class="hero__lead">Your parent says the list in Hindi, English or Hinglish. Kin asks only for what is missing, compares delivered totals and waits for a clear yes.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/shop">Try the demo</a><a class="btn btn--secondary" href="/family">See the family inbox</a></div>
+      </div>
+      <div class="hero__window" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="Kin telling a parent that atta, milk and tea cost 287 rupees with charges at Demo Store B, against 303 at Demo Store A" style="isolation: isolate; padding-bottom: calc(44px);" data-fx-mounted="grain-gradient" data-ui-pause-room=""><canvas class="fx-canvas" aria-hidden="true" style="position: absolute; inset: 0px; width: 100%; height: 100%; display: block; z-index: -1; pointer-events: none; opacity: 1; transition: opacity 0.5s; border-radius: inherit; image-rendering: auto;" width="1280" height="335"></canvas>
+        <div class="ly-piece ui kin kin-win" aria-hidden="true">
+          <div class="kin-win__bar"><span class="kin-win__dots"><i></i><i></i><i></i></span><span><b>Kin</b><span class="kin-win__where"> · Demo household, Lucknow Home</span></span><span class="sp"></span><span class="kin-chip kin-chip--live">Speaking</span></div>
+          <div class="kin-win__body" style="position: relative; padding-bottom: calc(44px);" data-ui-pause-room="">
+            <div class="kin-win__basket">
+              <div class="kin-win__label">Basket at Demo Store B</div>
+              <div class="kin-line"><span>Atta 1 kg × 1</span><small>Aashirvaad</small><span class="kin-money">₹72</span></div>
+              <div class="kin-line"><span>Milk 1 L × 1</span><small>Amul Taaza</small><span class="kin-money">₹60</span></div>
+              <div class="kin-line"><span>Tea 250 g × 1</span><small>Tata Tea</small><span class="kin-money">₹135</span></div>
+              <div class="kin-sum"><span>Delivery and handling</span><span class="kin-money">₹20</span></div>
+              <div class="kin-sum kin-sum--total"><span>Total</span><span class="kin-money">₹287</span></div>
+            </div>
+            <div class="kin-win__convo" data-ly-steps="900">
+              <div class="kin-say kin-say--me">Ek kilo atta, ek litre doodh aur chai patti. Chaar sau ke andar.</div>
+              <div class="kin-tool" data-step="">Checking Demo Store A and Demo Store B</div>
+              <div class="kin-say kin-say--kin" data-step="">Demo Store B par yeh samaan, charges mila kar, ₹287 ka hai. Store A par ₹303. B se mangwana hai?</div>
+              <div class="kin-btns" data-step=""><span class="kin-btn kin-btn--go">Haan, B se</span><span class="kin-btn">Repeat</span><span class="kin-btn">Slower</span></div>
+            </div>
+          <button type="button" class="ui-pause loop-pause ui-pause--below" aria-label="Pause animation" title="Pause animation"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="3.25" width="2.75" height="9.5" rx="0.9"></rect><rect x="9" y="3.25" width="2.75" height="9.5" rx="0.9"></rect></svg></button></div>
+        </div>
+      <button type="button" class="ui-pause loop-pause ui-pause--below" aria-label="Pause animation" title="Pause animation"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.25" y="3.25" width="2.75" height="9.5" rx="0.9"></rect><rect x="9" y="3.25" width="2.75" height="9.5" rx="0.9"></rect></svg></button></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="screen" aria-labelledby="screen-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 id="screen-h" class="span-5">The parent's shopping screen</h2>
+        <p class="span-6 start-7">Start, Repeat, Slower and End stay on one screen. Each basket line shows brand, pack, quantity and price; an unclear detail stays marked until answered. <a class="link" href="#how">How it works</a></p>
+      </div>
+      <div class="ui app fill kin" role="img" aria-label="Kin's shopping screen: the conversation on the left, the basket at Demo Store B with a 287 rupee delivered total on the right" data-ui-pause-host="">
+        <div class="app__pane app__pane--list" aria-hidden="true">
+          <div class="kin-pane__head"><span class="kin-pane__title">Conversation</span><span class="sp"></span><span class="kin-chip kin-chip--ask">Needs a decision</span></div>
+          <div class="kin-talk">
+            <div class="kin-say kin-say--kin"><small>Kin</small>Namaste, main Kin hoon. Aaj kya mangwana hai?</div>
+            <div class="kin-say kin-say--me"><small>You</small>Ek kilo atta, ek litre doodh aur chai patti. Chaar sau ke andar, shaam chhe baje tak.</div>
+            <div class="kin-say kin-say--kin"><small>Kin</small>Maine likha: atta 1 kg, doodh 1 litre, chai patti. Budget ₹400, aaj shaam 6 baje tak.</div>
+            <div class="kin-say kin-say--kin"><small>Kin</small>Doodh toned chahiye? Pichhli baar Amul Taaza liya tha.</div>
+            <div class="kin-say kin-say--me"><small>You</small>Haan, wahi.</div>
+            <div class="kin-say kin-say--kin"><small>Kin</small>Pichhli baar wali Tata Tea le loon?</div>
+            <div class="kin-say kin-say--me"><small>You</small>Haan.</div>
+            <div class="kin-say kin-say--kin"><small>Kin</small>250 gram ka packet?</div>
+            <div class="kin-say kin-say--me"><small>You</small>Haan, 250 gram.</div>
+            <div class="kin-tool">Checking Demo Store A and Demo Store B</div>
+            <div class="kin-say kin-say--kin"><small>Kin</small>Demo Store B par yeh samaan, charges mila kar, ₹287 ka hai. Store A par ₹303. B se mangwana hai?</div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" aria-hidden="true">
+          <div class="kin-pane__head"><span class="kin-pane__title">Basket at Demo Store B</span><span class="sp"></span><span class="kin-chip">Arrival estimate 25 min</span></div>
+          <div class="kin-open">
+            <div>
+              <div class="kin-line"><span>Aashirvaad atta, whole wheat</span><small>1 kg pack × 1</small><span class="kin-money">₹72</span></div>
+              <div class="kin-line"><span>Amul Taaza milk, toned</span><small>1 L pack × 1</small><span class="kin-money">₹60</span></div>
+              <div class="kin-line"><span>Tata Tea leaf</span><small>250 g pack × 1</small><span class="kin-money">₹135</span></div>
+              <div class="kin-sum"><span>Items</span><span class="kin-money">₹267</span></div>
+              <div class="kin-sum"><span>Delivery and handling</span><span class="kin-money">₹20</span></div>
+              <div class="kin-sum kin-sum--total"><span>Delivered total</span><span class="kin-money">₹287</span></div>
+              <div class="kin-sum"><span>Demo Store A, same basket</span><span class="kin-money">₹303</span></div>
+              <div class="kin-sum"><span>Payment</span><span>Cash on delivery, simulated</span></div>
+              <div class="kin-sum"><span>Address</span><span>Lucknow Home</span></div>
+              <div class="kin-sum"><span>Deliver by</span><span>Today, 6 pm</span></div>
+              <div class="kin-sum"><span>Language</span><span>Hindi</span></div>
+              <div class="kin-sum"><span>Speech speed</span><span>0.8×</span></div>
+            </div>
+            <div class="kin-open__side">
+              <div class="kin-facts"><div><span>Your budget</span><span class="kin-money">₹400</span></div><div><span>Family limit</span><span class="kin-money">₹300</span></div><div><span>Approval</span><span>Not needed</span></div></div>
+              <div class="kin-facts"><div><span>Stores checked</span><span>2 of 2</span></div><div><span>Missing items</span><span>None</span></div><div><span>Changed packs</span><span>None</span></div></div>
+              <span class="kin-btn kin-btn--go">Haan, B se</span>
+              <span class="kin-btn">Repeat</span>
+              <span class="kin-btn">Slower</span>
+              <span class="kin-btn">End</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section is-live" id="how" style="--h: 2; --mo-hold: 1;" data-moment="pinned-chapters" aria-labelledby="how-h" data-moment-mounted="1">
+    <div class="wrap mo-pc__grid" data-edge-free="">
+      <div class="mo-pc__text">
+        <h2 id="how-h">How Kin builds a grocery basket</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Say the grocery list in one go</h3>
+            <p><span class="mo-pc__p-in">“Ek kilo atta, ek litre doodh aur chai patti. Chaar sau ke andar.” Kin writes three lines and a ₹400 budget, then reads them back.</span></p>
+            
+          </li>
+          <li class="mo-pc__step">
+            <h3>Answer Kin one question at a time</h3>
+            <p><span class="mo-pc__p-in">Saved preferences are offered, never swapped in: “Pichhli baar wali Tata Tea le loon?”, then “250 gram ka packet?”</span></p>
+            
+          </li>
+          <li class="mo-pc__step">
+            <h3>Kin says what the store changed</h3>
+            <p><span class="mo-pc__p-in">Asked for two packets of milk and the store has one? Kin says “Do packet maange the; ek hi mil raha hai. Ek se chalega?”</span></p>
+            
+          </li>
+          <li class="mo-pc__step is-on">
+            <h3>Kin waits for a specific yes</h3>
+            <p><span class="mo-pc__p-in">Kin reads the products, fees, address and arrival estimate. Only “Haan, order kar do” or the Confirm button places the demo order.</span></p>
+            
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"><figure class="mo-pc__visual mo-pc__visual--lit is-past" role="img" aria-label="Kin listening and writing three basket lines from one spoken sentence">
+              <div class="ui kin kin-card" aria-hidden="true">
+                <div class="kin-card__top"><span class="kin-chip kin-chip--live">Listening</span><span class="sp"></span><span class="kin-meter"><i style="--h:8"></i><i style="--h:16"></i><i style="--h:24"></i><i style="--h:12"></i><i style="--h:20"></i><i style="--h:10"></i><i style="--h:18"></i><i style="--h:6"></i></span></div>
+                <div class="kin-say kin-say--me">Ek kilo atta, ek litre doodh aur chai patti. Chaar sau ke andar.</div>
+                <div>
+                  <div class="kin-line"><span>Atta</span><small>1 kg × 1</small><span class="kin-chip kin-chip--ask">Brand?</span></div>
+                  <div class="kin-line"><span>Doodh</span><small>1 L × 1</small><span class="kin-chip kin-chip--ask">Type?</span></div>
+                  <div class="kin-line"><span>Chai patti</span><small>Pack size not said</small><span class="kin-chip kin-chip--ask">Size?</span></div>
+                </div>
+                <div class="kin-sum"><span>Budget</span><span class="kin-money">₹400</span></div>
+              </div>
+            </figure><figure class="mo-pc__visual mo-pc__visual--lit is-past" role="img" aria-label="Kin asking whether to take the Tata Tea bought last time, with Yes and No buttons">
+              <div class="ui kin kin-card" aria-hidden="true">
+                <div class="kin-card__top"><span class="kin-chip kin-chip--ask">Needs a detail</span><span class="sp"></span><span class="kin-money">1 of 2</span></div>
+                <div class="kin-card__q">Pichhli baar wali Tata Tea le loon?</div>
+                <div class="kin-line"><span>Tata Tea leaf</span><small>Bought last time, 250 g</small><span class="kin-money">₹130–135</span></div>
+                <div class="kin-btns"><span class="kin-btn kin-btn--go">Haan</span><span class="kin-btn">Nahi</span></div>
+                <div class="kin-btns"><span class="kin-btn">Repeat</span><span class="kin-btn">Slower</span><span class="kin-btn">Type it</span></div>
+              </div>
+            </figure><figure class="mo-pc__visual mo-pc__visual--lit is-past" role="img" aria-label="Kin showing that two packets of milk were requested and the store returned one">
+              <div class="ui kin kin-card" aria-hidden="true">
+                <div class="kin-card__top"><span class="kin-chip kin-chip--ask">Needs a decision</span><span class="sp"></span><span>Demo Store B</span></div>
+                <div class="kin-line"><span>Amul Taaza milk, toned</span><small>1 L pack</small><span class="kin-chip kin-chip--wait">Reduced</span></div>
+                <div class="kin-delta"><div><small>You asked for</small><b>2 packets</b></div><div><small>The store has</small><b>1 packet</b></div></div>
+                <div class="kin-say kin-say--kin">Do packet maange the; ek hi mil raha hai. Ek se chalega?</div>
+                <div class="kin-btns"><span class="kin-btn kin-btn--go">Ek se chalega</span><span class="kin-btn">Doosra store</span></div>
+              </div>
+            </figure><figure class="mo-pc__visual mo-pc__visual--lit is-on" role="img" aria-label="Kin's final review: 287 rupees, cash on delivery, waiting for the parent's confirmation">
+              <div class="ui kin kin-card" aria-hidden="true">
+                <div class="kin-card__top"><span class="kin-chip kin-chip--ask">Ready to confirm</span><span class="sp"></span><span>Expires in 2 min</span></div>
+                <div class="kin-card__q">Demo order confirm kar doon?</div>
+                <div class="kin-sum"><span>3 items at Demo Store B</span><span class="kin-money">₹267</span></div>
+                <div class="kin-sum"><span>Delivery and handling</span><span class="kin-money">₹20</span></div>
+                <div class="kin-sum kin-sum--total"><span>To pay on delivery</span><span class="kin-money">₹287</span></div>
+                <div class="kin-sum"><span>Lucknow Home</span><span>About 25 min</span></div>
+                <div class="kin-btns"><span class="kin-btn kin-btn--go">Confirm demo order</span><span class="kin-btn">Not now</span></div>
+              </div>
+            </figure></div>
+    </div>
+  </section>
+
+  <section class="section" id="totals" aria-labelledby="totals-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="totals-h">Delivered totals with every fee</h2>
+        <p>The same three items at both demo stores. Store A has the lower shelf prices and still costs more once delivery and handling are added.</p>
+      </div>
+      <div class="grid grid--top">
+        <div class="cmp span-6" role="table" aria-label="The demo basket at Demo Store A and Demo Store B">
+          <div class="cmp__row cmp__row--head" role="row"><span role="columnheader">Item</span><span role="columnheader">Store A</span><span role="columnheader">Store B</span></div>
+          <div class="cmp__row" role="row"><span role="rowheader">Aashirvaad atta, 1 kg</span><span role="cell">₹70</span><span role="cell">₹72</span></div>
+          <div class="cmp__row" role="row"><span role="rowheader">Amul Taaza milk, 1 L</span><span role="cell">₹58</span><span role="cell">₹60</span></div>
+          <div class="cmp__row" role="row"><span role="rowheader">Tata Tea, 250 g</span><span role="cell">₹130</span><span role="cell">₹135</span></div>
+          <div class="cmp__row" role="row"><span role="rowheader">Items</span><span role="cell">₹258</span><span role="cell">₹267</span></div>
+          <div class="cmp__row" role="row"><span role="rowheader">Delivery and handling</span><span role="cell">₹45</span><span role="cell">₹20</span></div>
+          <div class="cmp__row cmp__row--total" role="row"><span role="rowheader">Delivered total</span><span role="cell">₹303</span><span role="cell">₹287</span></div>
+          <div class="cmp__row" role="row"><span role="rowheader">Arrival estimate</span><span role="cell">40 min</span><span role="cell">25 min</span></div>
+        </div>
+        <div class="frame frame--split span-6 start-7" role="img" aria-label="Kin's demo scenario with the two stores' fees swapped: Store A becomes 278 rupees and Store B 312, so Kin recommends Store A">
+          <div class="stage stage--fade-b">
+            <div class="at-rise to-edge fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:48px">
+              <div class="ui ui-panel kin kin-card" aria-hidden="true">
+                <div class="kin-card__top"><span class="kin-pane__title">Demo scenario: fees swapped</span><span class="sp"></span><span class="kin-chip kin-chip--ask">Recomputed</span></div>
+                <div class="kin-sum"><span>Store A: ₹258 items + ₹20 fees</span><span class="kin-money">₹278</span></div>
+                <div class="kin-sum"><span>Store B: ₹267 items + ₹45 fees</span><span class="kin-money">₹312</span></div>
+                <div class="kin-say kin-say--kin">Demo Store A par yeh samaan, charges mila kar, ₹278 ka hai. Store B par ₹312. A se mangwana hai?</div>
+                <div class="kin-btns"><span class="kin-btn kin-btn--go">Haan, A se</span><span class="kin-btn">Repeat</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="family" aria-labelledby="family-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="family-h">Family approves exceptions, not every order</h2>
+          <p class="t-lead">Set a per-order limit for the household. When a basket goes over it but stays inside your parent's budget, Kin asks: “Samaan kam karein ya Rahul se poochhein?”</p>
+          <ul class="stack-2">
+            <li>Approval holds one exact basket and total</li>
+            <li>A changed basket needs a new approval</li>
+            <li>An approval expires after 30 minutes</li>
+          </ul>
+          <p><a class="link" href="/family">See the family inbox</a></p>
+        </div>
+        <div class="frame frame--split span-6 start-7" role="img" aria-label="A family approval request: 347 rupees at Demo Store B, over the 300 rupee household limit and inside the 400 rupee budget">
+          <div class="stage stage--fade-br">
+            <div class="at-corner to-edge" style="--ax:56px;--ay:40px">
+              <div class="ui ui-panel kin kin-appr" style="width:520px" aria-hidden="true">
+                <div class="kin-appr__head"><span class="kin-pane__title">Approval request</span><span class="sp"></span><span class="kin-chip kin-chip--wait">Waiting for family</span></div>
+                <div class="kin-appr__meta">Demo Store B · over the ₹300 limit, inside the ₹400 budget</div>
+                <div class="kin-line"><span>Aashirvaad atta, 1 kg</span><small>× 1</small><span class="kin-money">₹72</span></div>
+                <div class="kin-line"><span>Amul Taaza milk, 1 L</span><small>× 2, changed from 1</small><span class="kin-money">₹120</span></div>
+                <div class="kin-line"><span>Tata Tea, 250 g</span><small>× 1</small><span class="kin-money">₹135</span></div>
+                <div class="kin-sum"><span>Delivery and handling</span><span class="kin-money">₹20</span></div>
+                <div class="kin-sum kin-sum--total"><span>Total</span><span class="kin-money">₹347</span></div>
+                <div class="kin-btns"><span class="kin-btn kin-btn--go">Approve ₹347</span><span class="kin-btn">Decline</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section statement mo-wh" id="promise" data-moment="word-highlight" aria-label="Order status" data-moment-mounted="1">
+    <div class="wrap">
+      <p class="t-label">Order status</p>
+      <p class="mo-wh__text" aria-label="A demo order says demo. A prepared cart says cart. Kin calls something an order only when the store itself confirms it, and never after a generic yes."><span class="mo-w is-on" aria-hidden="true"><span class="mo-i">A</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">demo</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">order</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">says</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">demo.</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">A</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">prepared</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">cart</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">says</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">cart.</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">Kin</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">calls</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">something</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">an</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">order</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">only</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">when</span></span> <strong><span class="mo-w is-on" aria-hidden="true"><span class="mo-i">the</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">store</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">itself</span></span></strong> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">confirms</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">it,</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">and</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">never</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">after</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">a</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">generic</span></span> <span class="mo-w is-on" aria-hidden="true"><span class="mo-i">yes.</span></span></p>
+    </div>
+  </section>
+
+  <section class="section g2" id="voice" aria-labelledby="voice-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="voice-h">Voice controls for a slower pace</h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Repeats replies at 0.8× speed</h3>
+            <p>Repeat and Slower stay on screen, and “dheere bolo” works the same way. The speed is saved for next time.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:288px;--ax:max(24px, 50% - 144px);--ay:40px" data-ui-loop="">
+                <div class="ui ui-panel ui-slider" data-ui="slider" data-ui-opts="{&quot;stops&quot;: [0.5], &quot;scale&quot;: 2}">
+                  <div class="ui-slider__head">
+                    <span class="ui-slider__ico" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="4" cy="8" r="1.1"></circle><circle cx="8" cy="8" r="1.1"></circle><circle cx="12" cy="8" r="1.1"></circle></svg></span>
+                    <span class="ui-slider__name"><span class="ui-title">Speech</span><span class="ui-meta">Saved for this parent</span></span>
+                    <span class="ui-spacer"></span>
+                    <span class="ui-slider__reset">Reset</span>
+                  </div>
+                  <div class="ui-slider__row">
+                    <div class="ui-slider__top"><span>Speed</span><output data-slider-val="">0.8×</output></div>
+                    <div class="ui-slider__track" data-slider-track="" style="--v: 0.4000;"><i class="ui-slider__fill"></i><i class="ui-slider__thumb"></i></div>
+                  </div>
+                  <div class="ui-slider__row">
+                    <div class="ui-slider__top"><span>Pause before listening</span><output>1.5 s</output></div>
+                    <div class="ui-slider__track" style="--v:0.5"><i class="ui-slider__fill"></i><i class="ui-slider__thumb"></i></div>
+                  </div>
+                  <div class="ui-slider__seg" role="group" aria-label="Language">
+                    <span class="is-on">Hindi</span><span>English</span>
+                  </div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Switches to English mid-list</h3>
+            <p>“English mein bolo” changes the replies and keeps the basket. Prices are spoken from the numbers on screen.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:40px">
+                <div class="ui ui-panel ui-chat is-ui-held" data-ui="chat" data-ui-still="">
+                  <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Kin</div><span class="ui-chat__online">Speaking</span><span class="ui-spacer"></span></div>
+                  <div class="ui-chat__body">
+                    <div class="ui-chat__day">Today, 11:04</div>
+                    <div class="ui-msg ui-msg--me" data-chat-q=""><span class="ui-msg__text">English mein bolo</span></div>
+                    <div class="ui-msg ui-msg--bot" data-chat-a="">
+                      <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                      <span class="ui-msg__col">
+                        <span class="ui-chat__answer"><span class="ui-chat__w">Okay.</span> <span class="ui-chat__w">At</span> <span class="ui-chat__w">Demo</span> <span class="ui-chat__w">Store</span> <span class="ui-chat__w">B</span> <span class="ui-chat__w">these</span> <span class="ui-chat__w">items</span> <span class="ui-chat__w">cost</span> <b><span class="ui-chat__w">₹287</span> <span class="ui-chat__w">including</span> <span class="ui-chat__w">charges</span></b><span class="ui-chat__w">.</span> <span class="ui-chat__w">Shall</span> <span class="ui-chat__w">I</span> <span class="ui-chat__w">order</span> <span class="ui-chat__w">from</span> <span class="ui-chat__w">B?</span></span>
+                      </span>
+                    </div>
+                    <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Delivery kitna hai?</span></div>
+                    <div class="ui-msg ui-msg--bot">
+                      <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                      <span class="ui-msg__col"><span class="ui-chat__answer">Delivery and handling is ₹20. The arrival estimate is 25 minutes.</span></span>
+                    </div>
+                  </div>
+                  <div class="ui-chat__input"><span class="ui-chat__ph">Type instead of speaking</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Speaks Hindi from Kin's own server</h3>
+          <p>Open-source Piper voices run on Kin's server, so a phone without a Hindi voice still hears Hindi.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:264px;--ax:max(24px, 50% - 132px);--ay:32px">
+              <div class="ui ui-panel ui-voice is-ui-held" data-ui="voice" data-ui-still="">
+                <div class="ui-voice__top">
+                  <span class="ui-chip ui-chip--ink">Speaking</span>
+                  <span class="ui-spacer"></span>
+                  <span class="ui-voice__time" data-voice-time="">00:42</span>
+                </div>
+                <div class="ui-voice__orb" data-voice-orb=""></div>
+                <div class="ui-voice__who"><span class="ui-voice__name">Kin</span><span class="ui-voice__with">Hindi, priyamvada</span></div>
+                <div class="ui-voice__cap" data-voice-cap=""><span>डेमो</span> <span>ऑर्डर</span> <span>कन्फ़र्म</span> <span>कर</span> <span>दूँ?</span></div>
+                <div class="ui-voice__bar">
+                  <span class="ui-voice__btn" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="6" y="2" width="4" height="8" rx="2"></rect><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14"></path></svg></span>
+                  <span class="ui-voice__wave" aria-hidden="true"><i style="--h:4"></i><i style="--h:7"></i><i style="--h:12"></i><i style="--h:9"></i><i style="--h:16"></i><i style="--h:11"></i><i style="--h:20"></i><i style="--h:14"></i><i style="--h:8"></i><i style="--h:17"></i><i style="--h:12"></i><i style="--h:6"></i><i style="--h:10"></i><i style="--h:18"></i><i style="--h:13"></i><i style="--h:7"></i><i style="--h:15"></i><i style="--h:9"></i><i style="--h:5"></i><i style="--h:11"></i><i style="--h:7"></i><i style="--h:4"></i></span>
+                  <span class="ui-voice__btn ui-voice__end" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.2 9.6c3.4-2.6 8.2-2.6 11.6 0l-1.1 1.9-2.5-.9V8.9a7.5 7.5 0 0 0-4.4 0v1.7l-2.5.9z"></path></svg></span>
+                </div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Undoes the last change to the grocery list</h3>
+          <p>“Pichhla badlav hata do” brings back the previous basket as a new revision. An old approval never returns with it.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:32px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+              <div class="ui ui-notify is-ui-held" data-ui="notify" data-ui-still="">
+                <ul class="ui-notify__list" data-notify-list="">
+                  <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Milk back to 1 packet<time>now</time></span><span class="ui-note__body">Revision 7, new total ₹287</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Repeat</span></li>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"></path></svg></span><span class="ui-note__text"><span class="ui-note__title">Family approval cleared<time>now</time></span><span class="ui-note__body">It covered the ₹347 basket only</span></span></li>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"></path></svg></span><span class="ui-note__text"><span class="ui-note__title">Milk set to 2 packets<time>3m</time></span><span class="ui-note__body">Revision 6, total ₹347</span></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" style="--hm: 2" aria-labelledby="faq-h">
+    <div class="wrap">
+        <div class="faq-head span-5 stack-4">
+          <h2 id="faq-h">Questions</h2>
+          <p>About the demo, the voices and what family members can see.</p>
+          <p><a class="link" href="mailto:hello@kin.example">Email the Kin team</a></p>
+          <div class="panel kin-outcome" role="img" aria-label="Kin's two end states: a demo order marked as a demo, and a prepared cart with no order placed">
+            <div class="stage"><div class="at-rise fit" style="--fit-max:360px;--ax:max(24px, 50% - 180px);--ay:32px">
+              <div class="ui ui-panel kin kin-card" aria-hidden="true">
+                <div class="kin-card__top"><span class="kin-chip kin-chip--live">Complete</span><span class="sp"></span><span>Demo</span></div>
+                <div class="kin-card__q">Demo order confirmed</div>
+                <div class="kin-sum"><span>Simulated cash on delivery</span><span class="kin-money">₹287</span></div>
+                <div class="kin-card__top"><span class="kin-chip kin-chip--wait">Swiggy pilot, planned</span></div>
+                <div>Cart ready for review. No order has been placed.</div>
+              </div>
+            </div></div>
+          </div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item" id="simulated"><h3>Does Kin place real orders today?</h3><p>No. The browser demo uses two fictional stores and a simulated cash-on-delivery checkout. The planned Swiggy Instamart pilot stops at a reviewed cart.</p></div>
+          <div class="faq__item" id="voices"><h3>Which voices does Kin use?</h3><p>Open-source Piper voices on Kin's server: priyamvada for Hindi, jenny_dioco for English. Speech recognition runs in the browser.</p></div>
+          <div class="faq__item"><h3>What can family see of my parent's grocery list?</h3><p>Only the household limit and each exact basket sent for approval. They approve or decline it and never change it.</p></div>
+          <div class="faq__item"><h3>Is my parent's speech recorded?</h3><p>Raw audio is not kept, and transcripts stay out of the logs by default.</p></div>
+        </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Try the demo in your browser</h2><p class="t-lead">Two fictional stores, a microphone and a simulated cash-on-delivery checkout.</p></div>
+        <a class="btn btn--primary" href="/shop">Try the demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Kin</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Kin</a>
+          <p class="footer__lede">Voice grocery app for older parents in India.</p>
+        </div>
+        <div class="span-2 start-7 footer__col"><h3>Product</h3><ul><li><a href="#how">How it works</a></li><li><a href="#totals">Delivered totals</a></li><li><a href="#voice">Voice controls</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Family</h3><ul><li><a href="#family">Family</a></li><li><a href="/family">See the family inbox</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Help</h3><ul><li><a href="#faq">Questions</a></li><li><a href="#simulated">Demo limits</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>© 2026 Kin</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+
+
+</body></html>

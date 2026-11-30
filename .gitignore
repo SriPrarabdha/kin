@@ -1,0 +1,16 @@
+node_modules
+.next
+dist
+out
+coverage
+.env
+.env.local
+*.log
+test-results
+playwright-report
+/voices
+.turbo
+*.tsbuildinfo
+apps/web/public/.taste-skill/chrome-*
+.pgdata
+tests/audio/output

@@ -1,0 +1,59 @@
+{
+  "name": "kin",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kin: a voice grocery assistant for older adults in India (Release A browser demo)",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @kin/web --filter @kin/worker dev",
+    "build": "pnpm -r --filter './packages/*' build && pnpm --filter @kin/worker build && pnpm --filter @kin/web build",
+    "lint": "eslint .",
+    "typecheck": "tsc -b tsconfig.check.json && pnpm --filter @kin/web typecheck",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "test:audio": "tsx tests/audio/run-audio-set.ts",
+    "db:generate": "pnpm --filter @kin/db generate",
+    "db:migrate": "pnpm --filter @kin/db migrate",
+    "db:seed": "pnpm --filter @kin/db seed",
+    "voices:download": "bash infra/download-voices.sh"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "^9.39.0",
+    "@kin/contracts": "workspace:*",
+    "@kin/db": "workspace:*",
+    "@kin/domain": "workspace:*",
+    "@kin/fixtures": "workspace:*",
+    "@kin/intent": "workspace:*",
+    "@kin/providers": "workspace:*",
+    "@kin/service": "workspace:*",
+    "@kin/voice": "workspace:*",
+    "@playwright/test": "1.65.1",
+    "@types/node": "^24.10.0",
+    "@types/pg": "8.23.1",
+    "drizzle-orm": "0.45.4",
+    "embedded-postgres": "17.12.0-beta.19",
+    "eslint": "^9.39.0",
+    "fast-check": "4.11.0",
+    "pg": "8.23.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.48.0",
+    "vitest": "^4.0.0",
+    "zod": "4.6.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@embedded-postgres/linux-x64",
+      "esbuild",
+      "sharp",
+      "sherpa-onnx-node",
+      "unrs-resolver"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+# Deployment overrides: docker compose -f compose.yaml -f compose.production.yaml up -d
+# Put a TLS reverse proxy (request-size limits, timeouts, rate limits) in front of web.
+# The microphone only works on the real HTTPS origin; set BETTER_AUTH_URL to it.
+services:
+  db:
+    ports: !reset []          # never publish the database port
+  web:
+    environment:
+      DEMO_CONTROLS_ENABLED: "false"
+      LOG_LEVEL: info
+    ports: !override
+      - "127.0.0.1:3000:3000"  # the proxy on the same host terminates TLS
+  worker:
+    environment:
+      DEMO_CONTROLS_ENABLED: "false"

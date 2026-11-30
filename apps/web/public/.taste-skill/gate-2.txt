@@ -1,0 +1,4 @@
+gate: checking index.html (software); this takes a few minutes on a CPU Chrome
+gate: no open FAIL
+  32 WARN (not blocking), first: cut-text ul.ui-notify__list > li.ui-note:nth-of-t; scroll-reveal section#promise > div.wrap > p.mo-wh__te; scroll-reveal section#how "How Kin builds a grocery ba; pinned section#how > div.wrap.mo-pc__grid "How ; same-action div.grid.grid--top > div.span-5.stack-5 
+GATE: PASS

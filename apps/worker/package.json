@@ -1,0 +1,32 @@
+{
+  "name": "@kin/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "build": "tsup",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "pg": "8.23.1",
+    "pg-boss": "12.40.0",
+    "pino": "10.4.0",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7",
+    "ai": "7.0.185",
+    "@ai-sdk/openai": "4.0.126",
+    "@modelcontextprotocol/client": "2.4.0"
+  },
+  "devDependencies": {
+    "tsup": "8.5.1",
+    "tsx": "4.23.15",
+    "@kin/contracts": "workspace:*",
+    "@kin/db": "workspace:*",
+    "@kin/domain": "workspace:*",
+    "@kin/fixtures": "workspace:*",
+    "@kin/providers": "workspace:*",
+    "@kin/service": "workspace:*",
+    "better-auth": "1.7.29"
+  }
+}

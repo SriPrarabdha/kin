@@ -1,0 +1,14 @@
+{
+  "name": "@kin/providers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@kin/contracts": "workspace:*",
+    "@kin/domain": "workspace:*",
+    "@kin/fixtures": "workspace:*",
+    "@modelcontextprotocol/client": "2.4.0",
+    "zod": "4.6.7"
+  }
+}
