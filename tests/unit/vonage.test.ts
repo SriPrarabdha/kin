@@ -50,3 +50,11 @@ describe('exotel', () => {
     expect(exotelStreamKey({ BETTER_AUTH_SECRET: 'c'.repeat(40) })).not.toBe(key);
   });
 });
+
+describe('typed Indian mobile numbers', () => {
+  it('normalises common formats and rejects everything else', async () => {
+    const { normalizeIndianMobile } = await import('@kin/service');
+    for (const s of ['9876543210', '98765 43210', '+91 98765-43210', '09876543210', '919876543210', '+919876543210']) expect(normalizeIndianMobile(s)).toBe('+919876543210');
+    for (const s of ['', '12345', '5876543210', '+1 415 555 0100', '+9198765432101', '98765abc10', '0091 98765 43210x']) expect(normalizeIndianMobile(s)).toBeNull();
+  });
+});

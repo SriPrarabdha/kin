@@ -35,7 +35,7 @@ export function infra(): Infra {
  */
 export async function actorFrom(req: Request): Promise<Actor | null> {
   const { deps, auth } = infra();
-  const c = await clerkAuth().catch(() => null);
+  const c = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? await clerkAuth().catch(() => null) : null;
   if (c?.userId) {
     const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip') ?? 'local';
     const [m] = await deps.db.execute<{ one: number }>(sqlMember(c.userId)).then((r) => r.rows);

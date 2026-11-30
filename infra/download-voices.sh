@@ -6,9 +6,22 @@ set -euo pipefail
 DIR="${VOICES_DIR:-$(dirname "$0")/../voices}"
 mkdir -p "$DIR"
 BASE=https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models
+TMP="$(mktemp -d "$DIR/.download.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
 for v in vits-piper-hi_IN-priyamvada-medium vits-piper-en_GB-jenny_dioco-medium; do
-  if [ -f "$DIR/$v/tokens.txt" ]; then echo "have $v"; continue; fi
+  model="${v#vits-piper-}.onnx"
+  if [ -s "$DIR/$v/$model" ] && [ -s "$DIR/$v/tokens.txt" ] && [ -d "$DIR/$v/espeak-ng-data" ]; then
+    echo "have $v"; continue
+  fi
   echo "downloading $v"
-  curl -fsSL "$BASE/$v.tar.bz2" | tar xj -C "$DIR"
+  curl --fail --location --show-error --retry 5 --retry-delay 3 --connect-timeout 20 \
+    --max-time 1800 --output "$TMP/$v.tar.bz2" "$BASE/$v.tar.bz2"
+  tar xjf "$TMP/$v.tar.bz2" -C "$TMP"
+  test -s "$TMP/$v/$model"
+  test -s "$TMP/$v/tokens.txt"
+  test -d "$TMP/$v/espeak-ng-data"
+  # A failed download never leaves a voice marked as installed.
+  if [ -d "$DIR/$v" ]; then rm -rf "${DIR:?}/$v"; fi
+  mv "$TMP/$v" "$DIR/$v"
 done
 echo "voices in $DIR"

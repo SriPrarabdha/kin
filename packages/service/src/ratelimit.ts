@@ -41,10 +41,13 @@ export const LIMITS = {
   command: (userId: string): Limit[] => [{ key: `cmd:${userId}`, limit: 60, windowSeconds: 60 }],
   speak: (userId: string): Limit[] => [{ key: `speak:${userId}`, limit: 60, windowSeconds: 60 }, { key: 'global:speak', limit: 600, windowSeconds: 60 }],
   openRequest: (userId: string): Limit[] => [{ key: `open:${userId}`, limit: 20, windowSeconds: 3600 }],
-  call: (userId: string, phone: string): Limit[] => [
+  // The visitor types the number, so a number is capped no matter who asks (anti-harassment), and so is an IP.
+  call: (userId: string, phone: string, ip = 'local'): Limit[] => [
     { key: `call-user-h:${userId}`, limit: 3, windowSeconds: 3600 },
     { key: `call-user-d:${userId}`, limit: 6, windowSeconds: 86400 },
-    { key: `call-phone-d:${opaque(phone)}`, limit: 6, windowSeconds: 86400 },
+    { key: `call-phone-h:${opaque(phone)}`, limit: 2, windowSeconds: 3600 },
+    { key: `call-phone-d:${opaque(phone)}`, limit: 4, windowSeconds: 86400 },
+    { key: `call-ip-d:${opaque(ip)}`, limit: 10, windowSeconds: 86400 },
     { key: 'global:call-h', limit: 30, windowSeconds: 3600 },
     { key: 'global:call-d', limit: 150, windowSeconds: 86400 },
   ],

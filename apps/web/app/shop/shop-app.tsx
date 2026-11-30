@@ -1,5 +1,5 @@
 'use client';
-import { UserButton } from '@clerk/nextjs';
+import { AccountButton } from '@/components/account-button';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RequestView } from '@kin/service';
 import { formatINR, TopBar } from '@/components/ui';
@@ -492,7 +492,7 @@ export function ShopApp({ initial, displayName }: { initial: RequestView | null;
         <a className="btn btn-secondary hidden sm:inline-flex" href="/family">
           {lang === 'hi' ? 'परिवार' : 'Family'}
         </a>
-        <UserButton />
+        <AccountButton />
       </TopBar>
 
       <div className="sr-only" aria-live="polite" role="status">

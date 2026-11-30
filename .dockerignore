@@ -5,6 +5,10 @@ out
 coverage
 .env
 .env.local
+.env.*.local
+.env.*.local.*
+.kin-local.lock
+presentation
 *.log
 test-results
 playwright-report

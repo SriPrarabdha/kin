@@ -1,5 +1,5 @@
 'use client';
-import { UserButton } from '@clerk/nextjs';
+import { AccountButton } from '@/components/account-button';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Empty, formatINR, TopBar } from '@/components/ui';
@@ -86,7 +86,7 @@ export function FamilyApp({ displayName }: { displayName: string }) {
         <Link href="/shop" className="btn btn-secondary">
           Shop
         </Link>
-        <UserButton />
+        <AccountButton />
       </TopBar>
       <main id="main" className="mx-auto flex max-w-4xl flex-col gap-8 px-4 pt-8 sm:px-6 lg:pt-12">
         <header className="flex flex-col gap-2">

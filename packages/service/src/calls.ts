@@ -1,6 +1,7 @@
 /**
- * Outbound demo calls through Exotel, Twilio, Vonage or Plivo. Kin only dials a number the visitor verified in their account
- * (checked by the web layer with Clerk), within per-user, per-number and global limits.
+ * Outbound demo calls through Exotel, Twilio, Vonage or Plivo, to an Indian mobile number the signed-in visitor
+ * types. Abuse limits: per user, per number (whoever asks), per IP and global, at most 3 calls at once; every call
+ * opens with "automated assistant, demo" and the callee can end it with 9.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
@@ -15,6 +16,17 @@ import { vonageCreateCall } from './vonage';
 import { exotelCreateCall } from './exotel';
 
 export const INDIAN_MOBILE = /^\+91[6-9]\d{9}$/;
+
+/** "98765 43210", "+91-98765-43210", "09876543210", "919876543210" → "+919876543210"; anything else → null. */
+export function normalizeIndianMobile(input: string): string | null {
+  const d = String(input ?? '').replace(/[^\d+]/g, '');
+  const digits = d.replace(/\D/g, '');
+  let n: string | null = null;
+  if (/^[6-9]\d{9}$/.test(digits)) n = `+91${digits}`;
+  else if (/^0[6-9]\d{9}$/.test(digits)) n = `+91${digits.slice(1)}`;
+  else if (/^91[6-9]\d{9}$/.test(digits)) n = `+${digits}`;
+  return n && INDIAN_MOBILE.test(n) ? n : null;
+}
 const MAX_CONCURRENT_CALLS = 3;
 
 let tunnelCache: { at: number; url: string } | null = null;
@@ -32,7 +44,7 @@ export async function publicBaseUrl(cfg: KinConfig): Promise<string> {
 
 export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 
-export async function placeCall(deps: Deps, actor: Actor, phoneE164: string) {
+export async function placeCall(deps: Deps, actor: Actor, phoneE164: string, opts: { ip?: string } = {}) {
   const cfg = deps.cfg;
   if (!cfg.CALLS_ENABLED) throw new ServiceError(503, 'CALLS_DISABLED', 'phone calls are turned off');
   if (!cfg.callsConfigured) throw new ServiceError(503, 'CALLS_NOT_CONFIGURED', 'the phone provider is not configured yet');
@@ -45,7 +57,7 @@ export async function placeCall(deps: Deps, actor: Actor, phoneE164: string) {
     .where(and(inArray(s.phoneCalls.status, ['queued', 'dialing', 'ringing', 'in_progress']), sql`${s.phoneCalls.createdAt} > now() - interval '15 minutes'`));
   if (live.some((c) => c.userId === actor.userId)) throw new ServiceError(409, 'CALL_IN_PROGRESS', 'a call to you is already in progress');
   if (live.length >= MAX_CONCURRENT_CALLS) throw new ServiceError(503, 'LINES_BUSY', 'all demo lines are busy, please try again in a few minutes');
-  await enforce(deps.db, LIMITS.call(actor.userId, phoneE164));
+  await enforce(deps.db, LIMITS.call(actor.userId, phoneE164, opts.ip));
 
   const base = await publicBaseUrl(cfg);
   const { view } = await openRequest(deps, actor, {});

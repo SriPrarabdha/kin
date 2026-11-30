@@ -1,8 +1,7 @@
 'use client';
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
-type CallInfo = { configured: boolean; verifiedPhone: string | null; call: { id: string; status: string; phone: string; endReason: string | null } | null };
+type CallInfo = { configured: boolean; suggestedPhone: string | null; call: { id: string; status: string; phone: string; endReason: string | null } | null };
 const LIVE = new Set(['queued', 'dialing', 'ringing', 'in_progress']);
 const STATUS: Record<string, { hi: string; en: string }> = {
   queued: { hi: 'कॉल लगा रही हूँ', en: 'Placing the call' },
@@ -13,10 +12,14 @@ const STATUS: Record<string, { hi: string; en: string }> = {
   failed: { hi: 'कॉल नहीं लग पाई', en: 'Call could not be placed' },
   no_answer: { hi: 'जवाब नहीं मिला', en: 'No answer' },
 };
+const LAST = 'kin.callNumber';
+const tenDigits = (s: string) => s.replace(/\D/g, '').replace(/^(?:91|0)(?=[6-9]\d{9}$)/, '').slice(0, 10);
+const pretty = (d: string) => (d.length > 5 ? `${d.slice(0, 5)} ${d.slice(5)}` : d);
 
-/** "Get a call from Kin": the whole demo over the phone, to the visitor's verified +91 number only. */
+/** "Get a call from Kin": the whole demo over the phone, to the Indian mobile the visitor enters. */
 export function CallPanel({ lang }: { lang: 'hi' | 'en' }) {
   const [info, setInfo] = useState<CallInfo | null>(null);
+  const [num, setNum] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -27,15 +30,32 @@ export function CallPanel({ lang }: { lang: 'hi' | 'en' }) {
     void load();
   }, [load]);
   useEffect(() => {
+    // Prefill: this browser's last number, else an Indian number on the profile.
+    let last = '';
+    try {
+      last = localStorage.getItem(LAST) ?? '';
+    } catch {
+      /* storage unavailable */
+    }
+    setNum((n) => n || tenDigits(last || info?.suggestedPhone || ''));
+  }, [info?.suggestedPhone]);
+  useEffect(() => {
     if (!info?.call || !LIVE.has(info.call.status)) return;
     const id = setInterval(() => void load(), 3000);
     return () => clearInterval(id);
   }, [info, load]);
 
+  const valid = /^[6-9]\d{9}$/.test(num);
   const call = async () => {
+    if (!valid) return;
     setBusy(true);
     setMsg(null);
-    const r = await fetch('/api/v1/calls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    try {
+      localStorage.setItem(LAST, num);
+    } catch {
+      /* storage unavailable */
+    }
+    const r = await fetch('/api/v1/calls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: `+91${num}` }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) setMsg(d.message ?? 'Could not place the call.');
     setBusy(false);
@@ -54,29 +74,48 @@ export function CallPanel({ lang }: { lang: 'hi' | 'en' }) {
       </div>
       <p className="text-base text-white/75">
         {lang === 'hi'
-          ? 'किन आपके सत्यापित नंबर पर कॉल करेगी और पूरा अनुभव फ़ोन पर कराएगी। कोई असली ऑर्डर या भुगतान नहीं होगा।'
-          : 'Kin calls your verified number and runs the whole experience over the phone. No real order or payment happens.'}
+          ? 'अपना मोबाइल नंबर डालिए। किन अभी कॉल करेगी और पूरा अनुभव फ़ोन पर कराएगी। कोई असली ऑर्डर या भुगतान नहीं होगा।'
+          : 'Enter your mobile number. Kin calls you now and runs the whole experience over the phone. No real order or payment happens.'}
       </p>
       {!info.configured ? (
         <p className="rounded-[16px] bg-white/10 px-4 py-3 text-base">{lang === 'hi' ? 'फ़ोन कॉल अभी चालू नहीं हैं।' : 'Phone calls are not switched on yet.'}</p>
-      ) : !info.verifiedPhone ? (
-        <Link href="/account" className="btn btn-mint btn-lg w-fit">
-          {lang === 'hi' ? 'अपना +91 नंबर जोड़ें और सत्यापित करें' : 'Add and verify your +91 number'}
-        </Link>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <button className="btn btn-mint btn-lg" onClick={() => void call()} disabled={busy || !!live}>
-            {live ? STATUS[info.call!.status]![lang] : lang === 'hi' ? `${info.verifiedPhone} पर कॉल करें` : `Call me on ${info.verifiedPhone}`}
+        <form
+          className="flex flex-wrap items-center gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void call();
+          }}
+        >
+          <label className="flex h-[52px] items-center gap-2 rounded-full bg-white/10 px-4 text-lg focus-within:ring-2 focus-within:ring-accent">
+            <span className="text-white/70">+91</span>
+            <span className="sr-only">{lang === 'hi' ? 'मोबाइल नंबर' : 'Mobile number'}</span>
+            <input
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="98765 43210"
+              className="w-[9.5rem] bg-transparent tracking-wide text-white outline-none placeholder:text-white/35"
+              value={pretty(num)}
+              onChange={(e) => setNum(tenDigits(e.target.value))}
+              disabled={busy || !!live}
+            />
+          </label>
+          <button type="submit" className="btn btn-mint btn-lg" disabled={busy || !!live || !valid}>
+            {live ? STATUS[info.call!.status]![lang] : lang === 'hi' ? 'मुझे कॉल करें' : 'Call me'}
           </button>
           {info.call && !live ? <span className="text-base text-white/70">{STATUS[info.call.status]?.[lang] ?? info.call.status}</span> : null}
-        </div>
+        </form>
       )}
       {msg ? (
         <p role="alert" className="rounded-[16px] bg-white px-4 py-3 text-base text-ink">
           {msg}
         </p>
       ) : null}
-      <p className="text-sm text-white/60">{lang === 'hi' ? 'कॉल पर: 1 दोबारा सुनें, 2 धीरे, 9 बंद करें।' : 'On the call: 1 repeat, 2 slower, 9 end.'}</p>
+      <p className="text-sm text-white/60">
+        {lang === 'hi'
+          ? 'सिर्फ़ अपना नंबर डालें। कॉल पर: 1 दोबारा सुनें, 2 धीरे, 9 बंद करें।'
+          : 'Only enter your own number. On the call: 1 repeat, 2 slower, 9 end.'}
+      </p>
     </section>
   );
 }

@@ -1,0 +1,136 @@
+{
+  "review_date": "2026-11-30",
+  "purpose": "Align the pitch deck with the current working tree and the official slide requirements.",
+  "requirements_to_slides": {
+    "problem_and_solution": [
+      2,
+      3,
+      5,
+      8
+    ],
+    "users_and_potential_audience_size": [
+      4
+    ],
+    "dependencies_and_cost_or_outage_fallbacks": [
+      6,
+      7
+    ],
+    "launch_and_growth_plan": [
+      9
+    ]
+  },
+  "changes": [
+    {
+      "claim": "Hindi, English and Hinglish shopping, targeted clarification, typed and button input, repeat, slower speech, undo and saved drafts are implemented.",
+      "evidence": [
+        "packages/domain/src/engine.ts",
+        "packages/intent/src/rules.ts",
+        "packages/service/src/requests.ts",
+        "apps/web/app/shop/shop-app.tsx",
+        "apps/web/components/voice.ts"
+      ]
+    },
+    {
+      "claim": "Live Swiggy Instamart and Zepto catalogue connections use OAuth, encrypted tokens, caching and lookup limits. The public demo simulates cart and checkout and estimates delivery fees.",
+      "evidence": [
+        "packages/providers/src/mcp-catalog.ts",
+        "packages/service/src/catalog.ts",
+        "packages/service/src/catalog-provider.ts"
+      ]
+    },
+    {
+      "claim": "Operator-only real Swiggy cart writes, ownership checks, itemised bill reconciliation and review are implemented. Live checkout is blocked.",
+      "evidence": [
+        "packages/service/src/release-b.ts",
+        "packages/service/src/config.ts",
+        "packages/service/src/requests.ts",
+        "packages/providers/src/mcp-catalog.ts",
+        "docs/deployment.md#release-b-operator-only"
+      ]
+    },
+    {
+      "claim": "The approval inbox, household threshold, exact-basket approval, stale approval rejection and refreshed parent review are implemented.",
+      "evidence": [
+        "packages/service/src/family.ts",
+        "packages/service/src/requests.ts",
+        "apps/web/app/family/family-app.tsx",
+        "tests/integration/service.test.ts"
+      ]
+    },
+    {
+      "claim": "Current speech uses self-hosted Fish Audio Drama 3 with the Kyutai developer reference voice; browser TTS falls back to Piper. Phone STT uses Groq Whisper large-v3-turbo.",
+      "evidence": [
+        "packages/voice/src/drama3.ts",
+        "packages/voice/src/index.ts",
+        "apps/web/app/api/v1/audio/speak/route.ts",
+        "apps/voice-gateway/src/session.ts",
+        "packages/service/src/config.ts",
+        "compose.yaml"
+      ]
+    },
+    {
+      "claim": "Groq qwen/qwen3.8-27b is the configured default intent model; simple turns use rules, and model failure falls back to rules after bounded retries.",
+      "evidence": [
+        "packages/intent/src/index.ts",
+        "packages/service/src/config.ts",
+        "compose.yaml"
+      ]
+    },
+    {
+      "claim": "Exotel, Vonage, Twilio and Plivo outbound call adapters and streaming sessions are implemented, including interruption and keypad controls. Real handset validation remains pending.",
+      "evidence": [
+        "packages/service/src/calls.ts",
+        "packages/service/src/exotel.ts",
+        "packages/service/src/vonage.ts",
+        "apps/voice-gateway/src/main.ts",
+        "apps/voice-gateway/src/session.ts",
+        "docs/deployment.md#verified-on-this-server-30-november-2026"
+      ]
+    },
+    {
+      "claim": "Next.js, PostgreSQL, pg-boss, Docker Compose, Clerk, nginx limits and Cloudflare tunnelling are implemented. Deployment and the live operator cart check are recorded in the deployment report.",
+      "evidence": [
+        "compose.yaml",
+        "packages/service/src/visitors.ts",
+        "packages/service/src/outbox.ts",
+        "packages/service/src/ratelimit.ts",
+        "infra/proxy/nginx.conf",
+        "docs/deployment.md"
+      ]
+    }
+  ],
+  "kept_as_future_work": [
+    "A real handset phone call and older-adult usability validation.",
+    "Live purchases and payments; current implementation stops before live checkout.",
+    "Lucknow pilot recruitment, 20-household participation, referrals and area expansion.",
+    "Per-session unit-cost measurement; no cost or traction results are invented.",
+    "Limiting pilot intake if sign-in pricing rises is a proposed operating response, not an implemented automated feature."
+  ],
+  "evidence_limits": [
+    "This review inspected the working tree, including pre-existing uncommitted changes. No application source was edited.",
+    "The deployment report is existing repository evidence; no new phone calls, real cart writes or deployment checks were performed for this deck update.",
+    "README.md, docs/release-b.md and docs/test-report.md contain earlier status statements contradicted by the later implementation and deployment report. Current code and docs/deployment.md were used for current capability claims.",
+    "The existing UNFPA/IIPS population figure remains dated to 1 July 2022 and labelled as national population context, not the addressable market.",
+    "The original deck's 80 invitations, 20 recruits and 14 successful unaided reviews remain explicitly labelled estimates or targets."
+  ],
+  "verification": {
+    "application_unit_tests": "pnpm test: 65 passed across 5 test files on 2026-11-30",
+    "pdf_checks": [
+      "All 9 slides contain extractable text, including every required key point.",
+      "Text bounding boxes stay inside slide boundaries.",
+      "The original cover, problem and audience slides are preserved pixel for pixel.",
+      "Removed outdated proposed-model, proposed-stack, planned-demo and optional-LiveKit language.",
+      "Rendered and visually inspected the full deck."
+    ]
+  },
+  "presentation_refinement": {
+    "request": "Simplify slide 6 and reduce repeated failure-focused wording throughout the deck.",
+    "changes": [
+      "Phone access is described through the Call me experience and simple shopper controls. Exotel is the only phone provider named in the slides.",
+      "Dependency sections are framed as technology, continuity and cost control; they still explain what happens during service interruptions and how costs are managed.",
+      "Removed repeated pending-validation footnotes and technical transport details. Public-demo checkout, estimated fees and operator pilot scope remain explicit.",
+      "Family approval is described through shopper control and a clear final choice. Launch targets remain plans."
+    ],
+    "evidence_limit": "This wording change does not establish new phone-call validation, live purchasing or pilot traction."
+  }
+}

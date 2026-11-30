@@ -1,0 +1,112 @@
+# Portable evaluator/developer stack. Start with ./setup.sh (never reads the deployment .env).
+name: kin-local
+
+x-app: &app
+  env_file:
+    - path: .env.docker.local
+      required: true
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+x-build: &build
+  context: .
+  dockerfile: infra/Dockerfile
+  args:
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ""
+
+services:
+  db:
+    profiles: [db]
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: kin
+      POSTGRES_USER: kin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./setup.sh first}
+    volumes:
+      - database:/var/lib/postgresql/data
+    # The app uses the private Compose network; no host DB port is required.
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U kin -d kin"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    build:
+      <<: *build
+      target: tools
+    image: kin-local-tools:dev
+    command: [node, dist/migrate.js]
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    restart: "no"
+
+  seed:
+    <<: *app
+    image: kin-local-tools:dev
+    command: [node, dist/seed.js]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
+  voices:
+    profiles: [tts]
+    build:
+      context: .
+      dockerfile: infra/voices/Dockerfile
+    image: kin-local-voices:dev
+    environment:
+      VOICES_DIR: /voices
+    volumes:
+      - voices:/voices
+    restart: "no"
+
+  web:
+    <<: *app
+    build:
+      <<: *build
+      target: web
+    image: kin-local-web:dev
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ""
+      CLERK_SECRET_KEY: ""
+    ports:
+      - "127.0.0.1:${KIN_PORT:-3000}:3000"
+    volumes:
+      - voices:/app/voices:ro
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      voices:
+        condition: service_completed_successfully
+        required: false
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    init: true
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    build:
+      <<: *build
+      target: worker
+    image: kin-local-worker:dev
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+volumes:
+  database:
+  voices:

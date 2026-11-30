@@ -58,8 +58,10 @@ the current hostname (read from `cloudflared`'s metrics endpoint).
      Uses `<Connect><Stream>` to `/voice/twilio` (call ID and token as stream parameters).
    * **Plivo**: `PLIVO_AUTH_ID`, `PLIVO_AUTH_TOKEN`, `PLIVO_FROM_NUMBER`; bidirectional `<Stream>` to `/voice/stream`.
    `TELEPHONY_PROVIDER=auto` picks the first fully configured one in the order Exotel, Twilio, Vonage, Plivo.
-3. **Clerk**: phone number is enabled and verified at sign-up in the dashboard (already set). Kin only
-   dials the visitor's *verified* `+91` mobile from their Clerk profile.
+3. **Clerk**: visitors sign in with Google (or email). In the Clerk dashboard, *User & authentication → Phone*
+   must be **optional or off**: Clerk does not accept Indian (+91) numbers on this instance, so a required
+   phone field blocks every Indian visitor at sign-up. Kin does not need a phone on the Clerk profile; the
+   visitor types the number to call on the shop page.
 
 ## Environment (in `.env`)
 
@@ -77,9 +79,10 @@ the current hostname (read from `cloudflared`'s metrics endpoint).
 
 ## Abuse protection
 
-* **Who can be called:** only the signed-in visitor's own Clerk-verified `+91` mobile (no free-text numbers).
-* **Application limits** (PostgreSQL counters): calls 3/hour and 6/day per user, 6/day per phone number,
-  30/hour and 150/day globally, at most 3 simultaneous calls; turns 40/min, commands 60/min, speech 60/min per
+* **Who can be called:** a valid Indian mobile (`+91`, starting 6–9) that a signed-in visitor types; the page
+  asks for their own number, and every call opens with "automated assistant, demo" and ends on 9.
+* **Application limits** (PostgreSQL counters): calls 3/hour and 6/day per user, 2/hour and 4/day per phone
+  number (whoever asks), 10/day per IP, 30/hour and 150/day globally, at most 3 simultaneous calls; turns 40/min, commands 60/min, speech 60/min per
   user; household provisioning 10/hour per IP.
 * **Proxy limits** (nginx, by `CF-Connecting-IP`): pages 20 r/s, API 8 r/s, `/api/v1/calls` 6/min, voice 20 r/s,
   40 concurrent connections per IP, 1 MB bodies, short timeouts. Verified: bursts return 429.

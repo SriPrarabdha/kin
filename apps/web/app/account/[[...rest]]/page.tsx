@@ -2,10 +2,12 @@ import { UserProfile } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TopBar } from '@/components/ui';
+import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = { title: 'Your account' };
 
 export default function AccountPage() {
+  if (process.env.DEV_LOGIN_ENABLED === 'true' && !process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) redirect('/login');
   return (
     <div className="min-h-dvh pb-16">
       <TopBar title="Account" demo>

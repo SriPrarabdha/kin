@@ -15,8 +15,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <ClerkProvider appearance={{ variables: { colorPrimary: '#232323', borderRadius: '16px', fontFamily: 'var(--font-instrument), system-ui, sans-serif' } }}>
+  const page = (
       <html lang="en" className={`${instrument.variable} ${mono.variable} ${devanagari.variable}`}>
         <body>
           <a href="#main" className="skip-link">
@@ -25,6 +24,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </body>
       </html>
-    </ClerkProvider>
   );
+  return process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
+    <ClerkProvider appearance={{ variables: { colorPrimary: '#232323', borderRadius: '16px', fontFamily: 'var(--font-instrument), system-ui, sans-serif' } }}>
+      {page}
+    </ClerkProvider>
+  ) : page;
 }
