@@ -214,7 +214,7 @@ start() {
   # Fresh one-shot jobs ensure every start applies any new migrations and checks assets.
   compose rm --stop --force migrate seed
   if [[ "$(value_from "$CONFIG" COMPOSE_PROFILES)" == *tts* ]]; then compose rm --stop --force voices; fi
-  compose up -d --remove-orphans --wait --wait-timeout 300
+  compose up -d --remove-orphans --wait --wait-timeout 1800
   port="$(value_from "$CONFIG" KIN_PORT)"
   compose exec -T web node -e "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)}).catch(e=>{console.error(e.message);process.exit(1)})"
   printf '\nKin is ready: http://localhost:%s/login\nChoose Sunita (parent). Use a private window for Rahul (family).\nScenarios: http://localhost:%s/demo/scenarios\nLogs: ./setup.sh logs | Stop: ./setup.sh stop | Restart: ./setup.sh start\n' "$port" "$port"

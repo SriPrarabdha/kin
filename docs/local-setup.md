@@ -77,7 +77,7 @@ The `compose` subcommand supplies the local files, saved profiles and project na
 
 ```bash
 docker compose --project-name kin-local --env-file .env.docker.local \
-  -f compose.local.yaml up -d --build --wait --wait-timeout 300
+  -f compose.local.yaml up -d --build --wait --wait-timeout 1800
 ```
 
 Do not use bare `docker compose up` for the local install: that selects the existing operator deployment. Do not combine `compose.production.yaml` with `compose.local.yaml`; it belongs to that deployment. Local web listens on loopback only, and Docker PostgreSQL publishes no host port.
@@ -161,6 +161,23 @@ That command permanently deletes those local volumes; it does not erase an exter
 
 ## Validation
 
-Run `pnpm test:setup` or `python3 -m unittest discover -s tests/setup -v`. Tests use temporary project copies, real Compose configuration rendering and stubbed daemon/build/run operations. They cover component selection, external DB, secret persistence, dotenv quoting, deployment isolation, phone requirements, missing Docker/version checks and failed-start recovery.
+Run `pnpm test:setup` or `python3 -B -m unittest discover -s tests/setup -v`. Tests use temporary project copies, real Compose configuration rendering and stubbed daemon/build/run operations. They cover component selection, external DB, secret persistence, dotenv quoting, deployment isolation, phone requirements, missing Docker/version checks and failed-start recovery.
+
+Verified on 1 December 2026 with Node 24, a disposable PostgreSQL 17 database and system Chrome. The existing deployment database was not used.
+
+| Check | Result |
+|---|---|
+| Installer tests + real Compose configuration rendering | 11 passed; daemon operations stubbed |
+| Unit/property tests | 65 passed |
+| Database integration tests | 13 passed |
+| Standalone web build with no Clerk key | Passed, using the configured webpack build |
+| Production-only worker dependency deployment | Passed; deployed worker ran the browser test jobs |
+| Browser tests against standalone web + worker | 10 passed, at mobile and desktop widths; baseline order, family approval, access control and accessibility checks |
+| Audio transcript checks | 30/30; transcript-level only |
+| Piper synthesis through the authenticated standalone API | Hindi and English returned valid RIFF/WAV responses (68,140 and 43,052 bytes) using existing local voice assets |
+| TypeScript checks | Passed |
+| ESLint on changed web files | Passed; repository-wide lint still has 7 existing errors in unrelated files |
+
+The web app declares `sherpa-onnx-node` as a direct dependency so Next.js can keep its native addon external and package it in the standalone output. The build uses webpack; Turbopack's build worker could not bind its internal socket in this validation environment.
 
 The setup environment can execute the Docker CLI but cannot access the Docker daemon socket; passwordless sudo is also unavailable. **The new portable images and container startup have not been verified end to end here.** Configuration/installer validation is not a substitute for a real image build. After cloning on a Docker-capable machine, run `./setup.sh demo`, `./setup.sh doctor`, and the README's two-minute demo; repeat with `./setup.sh full` to verify both Piper languages.
