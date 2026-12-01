@@ -98,7 +98,8 @@ exit 0
         key = "gsk_literal'$(touch SHOULD_NOT_EXIST)$HOME#tail"
         self.run_setup("configure", input=f"3\ny\nn\ny\n{key}\n\nn\n3000\n")
         app = self.config()["services"]["web"]["environment"]
-        self.assertEqual(app["GROQ_API_KEY"], key)
+        # `compose config` escapes literal dollars for round-tripping its output.
+        self.assertEqual(app["GROQ_API_KEY"].replace("$$", "$"), key)
         self.assertFalse((self.root / "SHOULD_NOT_EXIST").exists())
 
     def test_deployment_shell_variables_cannot_select_another_project(self):
@@ -175,6 +176,7 @@ TWILIO_FROM_NUMBER=+919876543210
     def test_interrupted_input_and_concurrent_setup_fail_cleanly(self):
         result = self.run_setup("configure", ok=False)
         self.assertIn("Input closed", result.stderr)
+        self.assertIn("Input closed", self.run_setup("configure", input="3\n", ok=False).stderr)
         (self.root / ".kin-local.lock").mkdir()
         self.assertIn("Another setup", self.run_setup("configure", ok=False).stderr)
         self.assertTrue((self.root / ".kin-local.lock").exists())

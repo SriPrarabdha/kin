@@ -11,6 +11,10 @@ const withClerk = clerkMiddleware(async (auth, req) => {
     return new NextResponse('Not found', { status: 404 });
   }
   if (protectedPage(req) && process.env.DEV_LOGIN_ENABLED !== 'true') await auth.protect();
+}, {
+  // Kin's own pages, never Clerk's hosted Account Portal: they complete Clerk's phone step for the visitor.
+  signInUrl: '/sign-in',
+  signUpUrl: '/sign-up',
 });
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {

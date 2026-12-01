@@ -16,17 +16,17 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const page = (
-      <html lang="en" className={`${instrument.variable} ${mono.variable} ${devanagari.variable}`}>
-        <body>
-          <a href="#main" className="skip-link">
-            Skip to content
-          </a>
-          {children}
-        </body>
-      </html>
+    <html lang="en" className={`${instrument.variable} ${mono.variable} ${devanagari.variable}`}>
+      <body>
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        {children}
+      </body>
+    </html>
   );
   return process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
-    <ClerkProvider appearance={{ variables: { colorPrimary: '#232323', borderRadius: '16px', fontFamily: 'var(--font-instrument), system-ui, sans-serif' } }}>
+    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/shop" signUpFallbackRedirectUrl="/shop" appearance={{ variables: { colorPrimary: '#232323', borderRadius: '16px', fontFamily: 'var(--font-instrument), system-ui, sans-serif' } }}>
       {page}
     </ClerkProvider>
   ) : page;

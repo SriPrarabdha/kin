@@ -64,7 +64,7 @@ ask() {
 yes_no() {
   local answer
   while true; do
-    answer="$(ask "$1 (y/n)" "$2")"
+    answer="$(ask "$1 (y/n)" "$2")" || die 'Input closed.'
     case "$answer" in y|Y|yes|YES) return 0 ;; n|N|no|NO) return 1 ;; esac
     printf 'Enter y or n.\n' >&2
   done

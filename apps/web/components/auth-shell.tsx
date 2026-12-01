@@ -11,7 +11,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </Link>
         <h1 className="text-[2.5rem] leading-[1.05] sm:text-[3.25rem]">Try Kin as a parent shopping by voice.</h1>
         <p className="text-muted">
-          Sign in to get your own private demo household. Stores, prices and checkout are a demonstration: no real order or payment ever happens. Verify your Indian mobile number if you want Kin to call you.
+          Sign in to get your own private demo household. Stores, prices and checkout are a demonstration: no real order or payment ever happens. Continue with Google in one step; no phone number is needed to sign in. To get a call from Kin, you type your Indian mobile number on the shop page.
         </p>
       </div>
       <div className="justify-self-center">{children}</div>
